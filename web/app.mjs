@@ -44,6 +44,13 @@ function coverage(){
  $('coverage-title').textContent=p.name+' · '+(p.season?p.season+' published schedule':'schedule availability');$('coverage-message').textContent=note.text;$('coverage').className='coverage '+note.kind;
  $('coverage-dates').textContent=(p.checked_at?'Schedule last successfully checked '+when(p.checked_at)+'. ':p.availability_checked_at?'Availability page checked '+when(p.availability_checked_at)+'. ':'')+'Latest attempt '+when(p.attempted_at)+'.'+(dates.length?' Coverage: '+dates[0]+' to '+dates.at(-1)+'.':'');
  $('coverage-source').href=p.url;
+ const harbour={HAL:'halifax', VAN:'vancouver'}[p.code];
+ const link=$('harbour-observations');
+ link.hidden=!harbour;
+ if(harbour){
+  link.textContent='See observed vessels in '+p.name+' on Harbour Now';
+  link.href='https://coolcode.ca/harbournow/?'+new URLSearchParams({harbour});
+ }
 }
 function details(){
  const failures=data.ports.filter(p=>['retained','unavailable'].includes(p.status)).length,pending=data.ports.filter(p=>p.status==='pending').length;
@@ -62,13 +69,15 @@ function details(){
  }$('change-list').replaceChildren(changes);if(!data.changes.length)$('change-list').append(node('p','This is the first capture, or no changes have been observed since it.','empty'));
 }
 function selectCapture(value){
- data=upgradeCapture(value);const previous=$('port').value;const fragment=document.createDocumentFragment();for(const p of data.ports){const option=node('option',p.name+' · '+p.region+(p.season?' · '+p.season:' · '+p.status));option.value=p.code;fragment.append(option);}$('port').replaceChildren(fragment);if(data.ports.some(p=>p.code===previous))$('port').value=previous;
+ data=upgradeCapture(value);const previous=$('port').value || new URLSearchParams(location.search).get('port');const fragment=document.createDocumentFragment();for(const p of data.ports){const option=node('option',p.name+' · '+p.region+(p.season?' · '+p.season:' · '+p.status));option.value=p.code;fragment.append(option);}$('port').replaceChildren(fragment);if(data.ports.some(p=>p.code===previous))$('port').value=previous;
  $('port').disabled=false;$('load').disabled=false;const years=document.createDocumentFragment(),all=node('option','All published years');all.value='';years.append(all);for(const year of data.seasons){const option=node('option',String(year));option.value=String(year);years.append(option);}$('season').replaceChildren(years);details();reset();
 }
 function reset(){$('season').value=String(port($('port').value)?.season||'');$('ship').value='';$('from').value='';$('to').value='';$('favourites-only').checked=false;limit=60;render();say('Showing all dates in this capture.');}
 async function fetchCapture(path){const r=await fetch(path,{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);return upgradeCapture(await r.json());}
 for(const id of ['season','ship','from','to','favourites-only','after','before'])$(id).addEventListener('input',()=>{limit=60;render();});
-$('port').addEventListener('input',()=>{const year=port($('port').value)?.season;$('season').value=String(year||'');for(const id of ['from','to'])if(year&&$(id).value&&Number($(id).value.slice(0,4))!==year)$(id).value='';limit=60;render();});
+$('port').addEventListener('input',()=>{
+ const url=new URL(location.href);url.searchParams.set('port',$('port').value);history.replaceState(null,'',url);
+ const year=port($('port').value)?.season;$('season').value=String(year||'');for(const id of ['from','to'])if(year&&$(id).value&&Number($(id).value.slice(0,4))!==year)$(id).value='';limit=60;render();});
 $('reset').addEventListener('click',reset);$('more').addEventListener('click',()=>{limit+=60;render();});
 $('save').addEventListener('click',()=>{try{validateFavourites([...favourites]);localStorage.setItem(KEY,JSON.stringify([...favourites]));say('Saved '+favourites.size+' favourites on this device.');}catch(error){say(error.message);}});
 $('load').addEventListener('click',()=>{try{const raw=localStorage.getItem(KEY);if(!raw)throw new Error('No saved favourites on this device.');favourites=validateFavourites(JSON.parse(raw));render();const missing=[...favourites].filter(id=>!data.calls.some(c=>c.id===id)).length;say('Loaded '+favourites.size+' favourites.'+(missing?' '+missing+' are absent from this capture and retained for historical comparisons.':''));}catch(error){say(error.message);}});

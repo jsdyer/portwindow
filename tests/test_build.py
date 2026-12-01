@@ -34,6 +34,17 @@ class BuildTests(unittest.TestCase):
         self.assertFalse((self.root / "dist/private.txt").exists())
         self.assertTrue((self.root / "dist/.nojekyll").exists())
 
+    def test_port_exports_keep_coverage_and_only_matching_calls(self):
+        build(self.root)
+        capture = json.loads((self.root / 'web/data/index.json').read_text())
+        for port in capture['ports']:
+            feed = json.loads((self.root / 'dist/data/ports' / (port['code'] + '.json')).read_text())
+            self.assertEqual(feed['status'], port['status'])
+            self.assertEqual(feed['checked_at'], port['checked_at'])
+            expected = [(c['ship'], c['date'], c.get('departure_at')) for c in capture['calls'] if c['port'] == port['code']]
+            self.assertEqual([(c['ship'], c['date'], c['departure_at']) for c in feed['calls']], expected)
+            self.assertEqual(len(expected), feed['count'])
+
     def test_static_graph_and_capture_share_a_stable_content_version(self):
         import re
         build(self.root)

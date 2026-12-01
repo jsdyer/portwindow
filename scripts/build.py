@@ -69,6 +69,25 @@ def version_assets(stage):
     return version
 
 
+def write_port_feeds(stage, capture):
+    """Publish a small, dated schedule for each port, including unavailable ones."""
+    directory = stage / 'data' / 'ports'
+    directory.mkdir(exist_ok=True)
+    for port in capture['ports']:
+        code = port['code']
+        if not re.fullmatch(r'[A-Za-z0-9_-]+', code):
+            raise ValueError('Invalid port code for export')
+        fields = ('code', 'name', 'timezone', 'season', 'status', 'checked_at', 'attempted_at',
+                  'availability_checked_at', 'url', 'count')
+        summary = {key: port.get(key) for key in fields}
+        summary['calls'] = [
+            {key: call.get(key) for key in ('date', 'ship', 'arrival', 'departure', 'departure_at')}
+            for call in capture['calls'] if call['port'] == code
+        ]
+        (directory / (code + '.json')).write_text(
+            json.dumps(summary, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+
+
 def build(root=ROOT):
     tool = metadata(root)
     raw = (root / 'web/data/index.json').read_bytes()
@@ -109,6 +128,7 @@ def build(root=ROOT):
             raise ValueError("Unresolved template placeholder in web/index.html")
         page = add_search_metadata(page, tool)
         index.write_text(page, encoding="utf-8")
+        write_port_feeds(stage, capture)
         version_assets(stage)
         (stage / ".nojekyll").touch()
         if output.exists():

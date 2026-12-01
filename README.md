@@ -5,6 +5,8 @@
 <!-- coolcode:guide -->
 Choose a port and its published schedule year, search any vessel in that source, and filter dates. Pacific coverage includes Vancouver, Victoria and Juneau. Maritime coverage includes Halifax, Charlottetown, Saint John, Sydney and Louisbourg, with an explicit availability notice when an official schedule cannot yet be downloaded.
 
+For Halifax or Vancouver, open Harbour Now from the port coverage panel to compare the published calls with separately timestamped vessel observations.
+
 Each port keeps its own year and last successful check. Sydney and Louisbourg currently publish 2026 schedules, while the Pacific sources publish 2027. Past sailing dates are labelled as a prior season. A fresh download of an old schedule does not turn it into an upcoming schedule. Halifax's public source is currently inaccessible to the collector; Charlottetown says its schedule is coming soon, and Saint John says the 2027 release is expected in January. Their official links stay prominent.
 
 Use the daily calendar to compare scheduled entries and peak overlap among intervals with both times. It does not estimate crowds or passenger numbers. Set your own minutes after arrival and before departure to estimate a planning window; your operator decides disembarkation and all-aboard times. Blank times remain unknown, 24:00 means the end of that date, and separate overnight rows remain separate.
@@ -81,3 +83,6 @@ tool.json supplies the card, source note and /portwindow/data/status.json probe.
 ## Limits
 
 This is a published-call planning tool, not a live arrival board, booking engine, fare finder or occupancy service. Past seasons are historical information. Unknown or non-same-day intervals are excluded from timed overlap and calendar export. Calendar files are dated exports, not subscriptions; re-export after checking for changes.
+
+
+A link such as `https://coolcode.ca/portwindow/?port=VAN` opens the corresponding port. The offline build also derives one `data/ports/CODE.json` from each port in the checked capture. Each file contains that port's calls, source URL, local timezone, coverage state and per-port timestamps. These files also publish a port's pending or unavailable state when it has no verified calls. Harbour Now reads this smaller file when a visitor chooses the corresponding harbour. The daily Port Window collection updates both views.

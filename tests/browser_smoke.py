@@ -24,7 +24,11 @@ def main():
                 browser=p.chromium.launch(**({'executable_path':executable} if executable else {}))
                 page=browser.new_page(viewport={'width':1280,'height':1000});errors=[]
                 page.on('pageerror',lambda error:errors.append(str(error)))
-                page.goto('http://127.0.0.1:'+str(server.server_port)+'/portwindow/')
+                page.goto('http://127.0.0.1:'+str(server.server_port)+'/portwindow/?port=HAL')
+                expect(page.locator('#port')).to_have_value('HAL')
+                expect(page.locator('#harbour-observations')).to_have_attribute('href','https://coolcode.ca/harbournow/?harbour=halifax')
+                page.locator('#port').select_option('VIC')
+                expect(page.locator('#harbour-observations')).to_be_hidden()
                 data=json.loads((ROOT/'web/data/index.json').read_text());sample=next(c for c in data['calls'] if c['arrival'] and c['departure'] and c['arrival']<c['departure'])
                 expect(page.locator('#freshness')).to_contain_text(str(len(data['calls'])))
                 page.locator('#port').select_option(sample['port']);page.locator('#ship').fill(sample['ship'])
