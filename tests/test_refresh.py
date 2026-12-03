@@ -1,12 +1,14 @@
 import copy
 import json
+from io import BytesIO
+from urllib.error import HTTPError
 from pathlib import Path
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-from refresh import ROOT, parse_pdf, refresh, source_url, differences, schedule_signature
+from refresh import ROOT, parse_pdf, refresh, source_url, differences, schedule_signature, read_url
 
 class Page:
     def __init__(self,fixture=None):self.fixture=fixture
@@ -20,6 +22,18 @@ class Document(list):
     def __exit__(self,*_):pass
 
 class ParserTests(unittest.TestCase):
+    def test_rate_limited_source_honours_short_retry_after_and_defers_long_waits(self):
+        url = 'https://www.sydneyport.ca/cruiseschedule'
+        short = HTTPError(url, 429, 'Slow down', {'Retry-After': '7'}, None)
+        with patch('refresh.urlopen', side_effect=[short, BytesIO(b'schedule')]), patch('refresh.time.sleep') as sleep:
+            self.assertEqual(read_url(url), b'schedule')
+            sleep.assert_called_once_with(7)
+        for status, delay in [(403, '5'), (429, '3600')]:
+            with patch('refresh.urlopen', side_effect=HTTPError(url, status, '', {'Retry-After': delay}, None)), patch('refresh.time.sleep') as sleep:
+                with self.assertRaises(HTTPError):
+                    read_url(url)
+                sleep.assert_not_called()
+
     def test_real_positioned_overnight_cells_do_not_invent_missing_times(self):
         fixture=json.loads((ROOT/'tests/fixtures/overnight-layout.json').read_text())
         with patch('fitz.open',return_value=Document([Page(),Page(fixture)])):

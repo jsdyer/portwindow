@@ -3,10 +3,12 @@
 from datetime import date, datetime, timezone, timedelta
 import hashlib
 from html.parser import HTMLParser
+from email.utils import parsedate_to_datetime
 import json
 from pathlib import Path
 import re
 import tempfile
+import time
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
@@ -30,8 +32,29 @@ class Links(HTMLParser):
             if url not in self.urls:self.urls.append(url)
 
 def read_url(url,maximum=12_000_000):
-    with urlopen(Request(url,headers={'User-Agent':AGENT,'Accept':'application/pdf,text/html,text/plain;q=0.9'}),timeout=45) as response:
-        raw=response.read(maximum+1)
+    request = Request(url, headers={'User-Agent': AGENT, 'Accept': 'application/pdf,text/html,text/plain;q=0.9'})
+    for attempt in range(3):
+        try:
+            with urlopen(request, timeout=45) as response:
+                raw = response.read(maximum + 1)
+            break
+        except HTTPError as error:
+            if error.code != 429 or attempt == 2:
+                raise
+            delay = 4 * (attempt + 1)
+            hint = error.headers.get('Retry-After', '').strip()
+            if hint:
+                if hint.isascii() and hint.isdigit():
+                    delay = int(hint)
+                else:
+                    try:
+                        delay = (parsedate_to_datetime(hint) - datetime.now(timezone.utc)).total_seconds()
+                    except (TypeError, ValueError, OverflowError):
+                        raise error
+            # Leave longer rate limits for the next scheduled collection.
+            if delay > 20:
+                raise
+            time.sleep(max(1, delay))
     if len(raw)>maximum:raise ValueError('Source exceeded the size limit')
     return raw
 
