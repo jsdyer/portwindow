@@ -26,3 +26,14 @@ test('ICS uses each retained port check rather than a fresher global attempt',()
  const out=calendar([call],[{code:'VAN',name:'Vancouver',timezone:'America/Vancouver',url:'https://claalaska.com/source.pdf',season:2027,status:'retained',checked_at:'2026-11-20T00:00:00Z'}],'2026-11-25T00:00:00Z').text.replace(/\r\n /g,'');
  assert.match(out,/last successfully checked 2026-11-20/);assert.match(out,/refresh failed/);assert.match(out,/Schedule year 2027/);
 });
+import {exportable} from '../web/model.mjs';
+test('last sailing remains current until midnight at the port',()=>{
+ const p={count:1,season:2027,last_date:'2027-07-01',timezone:'America/Vancouver'};
+ assert.doesNotMatch(coverageMessage(p,'2027-07-02T06:59:59Z').text,/prior sailing/);
+ assert.match(coverageMessage(p,'2027-07-02T07:00:00Z').text,/prior sailing/);
+});
+test('export availability matches actual calendar entries',()=>{
+ const rows=[call,{...call,arrival:null},{...call,departure_at:null},{...call,departure_at:call.arrival_at}];
+ assert.equal(rows.filter(exportable).length,1);
+ assert.equal(calendar(rows,[{code:call.port}],call.arrival_at).count,1);
+});

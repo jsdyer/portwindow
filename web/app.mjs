@@ -1,4 +1,4 @@
-import {duration,minutes,dateOnly,selectCalls,bufferWindow,clock,dayStats,calendar,validateFavourites,upgradeCapture,coverageMessage} from './model.mjs';
+import {duration,minutes,dateOnly,selectCalls,bufferWindow,clock,dayStats,exportable,calendar,validateFavourites,upgradeCapture,coverageMessage} from './model.mjs';
 const $=id=>document.getElementById(id),KEY='coolcode:portwindow:favourites';
 let previewDays=new Map();
 let data,current,favourites=new Set(),limit=60,selected=[],loading=false;
@@ -18,7 +18,16 @@ function render(){
  try{
   coverage();$('status').textContent='';selected=selectCalls(data.calls,filters());const [after,before]=buffers();bufferWindow({arrival:'00:00',departure:'24:00'},after,before);
   $('result-count').textContent=selected.length+' matching schedule entries · '+new Set(selected.map(c=>c.ship)).size+' ships · '+new Set(selected.map(c=>c.date)).size+' dates';
-  $('export').disabled=selected.length===0;
+  const ready=selected.filter(exportable).length;
+  $('export').disabled=!ready;
+  if(selected.length){
+   const omitted=selected.length-ready;
+   $('result-count').textContent+=' · '+ready+' available for calendar export'+(omitted?' ('+omitted+' without complete times)':'');
+  }else if(port($('port').value).count){
+   $('result-count').textContent+='. Try clearing the ship, dates or favourites filter.';
+  }else{
+   $('result-count').textContent+='. No verified schedule here. Check the official port link above.';
+  }
   const fragment=document.createDocumentFragment();
   for(const c of selected.slice(0,limit)){
    const article=node('article',undefined,'call-card'),top=node('div',undefined,'call-top');
@@ -67,7 +76,7 @@ function renderDays(){
  previewDays=grouped;
  for(const [date,calls] of grouped){const stats=dayStats(calls),article=node('article',undefined,'day-card');
   if(stats.peak>peak){peak=stats.peak;busiest=date;}
-  options.append(new Option(day(date)+' · '+calls.length+(calls.length===1?' entry':' entries'),date));article.append(node('h3',day(date)),node('p',stats.count+' entries','day-number'),node('p','Peak timed overlap: '+stats.peak,'small'));
+  options.append(new Option(day(date)+' · '+calls.length+(calls.length===1?' entry':' entries'),date));article.append(node('h3',day(date)),node('p',stats.count+' entries','day-number'),node('p',stats.unknown===stats.count?'No complete intervals to compare.':'Peak timed overlap: '+stats.peak,'small'));
   if(stats.unknown)article.append(node('p',stats.unknown+' incomplete intervals excluded','small'));
   article.append(button('View this day',()=>{$('from').value=date;$('to').value=date;limit=60;render();tab('calls');}));fragment.append(article);
  }

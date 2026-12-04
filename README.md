@@ -16,6 +16,8 @@ Favourites stay in this tab until you explicitly save them on this device. Expor
 Sources are checked independently every day. If one fails, its earlier verified rows and their original check time remain visible while other ports can update. An unavailable port without a prior capture shows no fabricated calls. Always confirm plans with the official port source and your cruise operator.
 <!-- /coolcode:guide -->
 
+The results count shows how many entries can be exported. The calendar button stays disabled when none have a complete interval. Season labels use the local date at the port, including on the last sailing day.
+
 ## Comparing a day
 
 The schedule opens a timeline on the earliest matching date with the highest known overlap. Change the preview date without narrowing the calendar export. The timeline follows the active filters and preserves the date while it still matches. Each ship links to the port source. Incomplete times stay visible without an invented bar.

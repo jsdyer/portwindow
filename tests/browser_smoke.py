@@ -85,7 +85,8 @@ def main():
                     expect(page.locator('#berths .incomplete').first).to_be_visible()
                     if page.locator('#berths .track div').count()==0:
                         expect(page.locator('.estimate').first).to_contain_text('unavailable')
-                        page.locator('#export').click();expect(page.locator('#status')).to_contain_text('No complete timed intervals')
+                        expect(page.locator('#export')).to_be_disabled()
+                        expect(page.locator('#result-count')).to_contain_text('0 available for calendar export')
                 page.locator('#ship').fill('<img src=x onerror=alert(1)>')
                 expect(page.locator('#call-list .call-card')).to_have_count(0);assert page.locator('img').count()==0
                 page.locator('#reset').click()

@@ -9,9 +9,13 @@ export function validateFavourites(value){if(!Array.isArray(value)||value.length
 function escapeICS(text){return String(text).replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');}
 function fold(line){const out=[];let current='',bytes=0;for(const c of line){const size=new TextEncoder().encode(c).length;if(bytes+size>75){out.push(current);current=' ';bytes=1;}current+=c;bytes+=size;}out.push(current);return out.join('\r\n');}
 const utc=value=>new Date(value).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+export function exportable(c){
+  return duration(c)!==null && Number.isFinite(Date.parse(c.arrival_at)) &&
+    Number.isFinite(Date.parse(c.departure_at)) && Date.parse(c.departure_at)>Date.parse(c.arrival_at);
+}
 export function calendar(calls,ports,checked,exported=new Date().toISOString()){
   const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CoolCode//Port Window//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH'];let count=0;
-  for(const c of calls){const p=ports.find(p=>p.code===c.port);if(!p||duration(c)===null||!Number.isFinite(Date.parse(c.arrival_at))||!Number.isFinite(Date.parse(c.departure_at))||Date.parse(c.departure_at)<=Date.parse(c.arrival_at))continue;
+  for(const c of calls){const p=ports.find(p=>p.code===c.port);if(!p||!exportable(c))continue;
     lines.push('BEGIN:VEVENT','UID:'+c.id+'@portwindow.coolcode.ca','DTSTAMP:'+utc(exported),'DTSTART:'+utc(c.arrival_at),'DTEND:'+utc(c.departure_at),'SUMMARY:'+escapeICS(c.ship+' · '+p.name),'LOCATION:'+escapeICS(p.name),'DESCRIPTION:'+escapeICS('Published schedule only. Verify with your operator. Not an all-aboard time. Schedule year '+(p.season||c.date.slice(0,4))+'. Source last successfully checked '+(p.checked_at||checked)+'.'+(p.status==='retained'?' Latest source refresh failed; these are retained rows.':'')+' Local timezone '+p.timezone+'.'),'URL:'+(c.url||p.url)+(c.page?'#page='+c.page:''),'END:VEVENT');count++;}
   lines.push('END:VCALENDAR');return {text:lines.map(fold).join('\r\n')+'\r\n',count,skipped:calls.length-count};
 }
@@ -23,9 +27,13 @@ export function upgradeCapture(value){
 }
 export function coverageMessage(port,now=new Date().toISOString()){
  if(!port.count)return {kind:'warning',text:port.status==='pending'?'No published call table is available. '+port.message:'The official source could not be downloaded. No verified schedule rows are available here. '+port.message};
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{
+   timeZone:port.timezone||'UTC',year:'numeric',month:'2-digit',day:'2-digit'
+ }).formatToParts(new Date(now)).map(({type,value})=>[type,value]));
+ const today=parts.year+'-'+parts.month+'-'+parts.day;
  const end=port.last_date;
- const historical=end?end<now.slice(0,10):port.season<Number(now.slice(0,4));
- const seasonText=historical?'All published '+port.season+' dates have passed. This is a prior sailing season, not an upcoming schedule.':port.season>Number(now.slice(0,4))?'Upcoming '+port.season+' published season.':port.season+' published season.';
+ const historical=end?end<today:port.season<Number(parts.year);
+ const seasonText=historical?'All published '+port.season+' dates have passed. This is a prior sailing season, not an upcoming schedule.':port.season>Number(parts.year)?'Upcoming '+port.season+' published season.':port.season+' published season.';
  const retained=port.status==='retained'?' Latest refresh failed. Previously verified rows and their original check time are retained. '+port.message:'';
  return {kind:historical||retained?'warning':'coverage-ok',text:seasonText+retained};
 }
