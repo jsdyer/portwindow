@@ -7,6 +7,15 @@
 <section id="coverage" class="coverage" aria-live="polite"><h2 id="coverage-title">Port coverage</h2><p id="coverage-message"></p><p id="coverage-dates" class="small"></p><a id="coverage-source" target="_blank" rel="noopener">Open this port’s official schedule ↗</a> <a id="harbour-observations" hidden></a></section>
 <div class="tabs" aria-label="Views"><button id="tab-calls" aria-selected="true">Schedule</button><button id="tab-calendar" aria-selected="false">Daily calendar</button><button id="tab-changes" aria-selected="false">Observed changes</button></div>
 <section id="calls"><div class="section-heading"><div><h2>Find your port call</h2><p id="result-count" aria-live="polite"></p></div><button id="export" disabled>Export filtered calendar</button></div>
+<section id="timeline" hidden aria-labelledby="timeline-title">
+<h3 id="timeline-title">When are ships in port together?</h3>
+<label>Preview a matching day<select id="preview-date"></select></label>
+<p id="overlap" role="status"></p>
+<div class="hours" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+<div id="berths"></div>
+<p class="small">Bars show published port-local times for matching ships. Only complete intervals count toward overlap. Select a ship for its source.</p>
+<a id="day-link" hidden>Link to all scheduled calls on this day</a>
+</section>
 <details class="planner"><summary>Your planning buffers</summary><p>Set your own time after arrival and before departure. The result is a planning estimate. Your operator decides when you may disembark and must return.</p><div class="buffer-fields"><label>After arrival (minutes)<input id="after" type="number" min="0" max="720" step="1" value="60"></label><label>Before departure (minutes)<input id="before" type="number" min="0" max="720" step="1" value="90"></label></div></details>
 <div class="saved-bar"><span>Favourites stay in this tab until saved.</span><button id="save">Save on this device</button><button id="load" disabled>Load saved</button><button id="forget">Delete saved copy</button></div>
 <p id="status" role="status"></p><div id="call-list" class="cards"></div><button id="more" hidden>Show more calls</button></section>

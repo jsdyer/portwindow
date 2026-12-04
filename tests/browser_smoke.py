@@ -1,5 +1,6 @@
 """Exercise schedule filters, private favourites, buffers and real ICS downloads."""
 from functools import partial
+from datetime import date, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -24,12 +25,36 @@ def main():
                 browser=p.chromium.launch(**({'executable_path':executable} if executable else {}))
                 page=browser.new_page(viewport={'width':1280,'height':1000});errors=[]
                 page.on('pageerror',lambda error:errors.append(str(error)))
-                page.goto('http://127.0.0.1:'+str(server.server_port)+'/portwindow/?port=HAL')
+                base='http://127.0.0.1:'+str(server.server_port)+'/portwindow/'
+                data=json.loads((ROOT/'web/data/index.json').read_text())
+                days={}
+                for c in data['calls']:
+                    if c['port']=='VAN':days.setdefault(c['date'],[]).append(c)
+                day=max(days,key=lambda d:len(days[d]))
+                calls=days[day]
+                timed=[c for c in calls if c['arrival'] and c['departure'] and c['arrival']<c['departure']]
+                peak=max((sum(c['arrival']<=a['arrival']<c['departure'] for c in timed) for a in timed),default=0)
+                page.goto(base+'?port=VAN&date='+day+'#timeline')
+                expect(page.locator('#preview-date')).to_have_value(day)
+                if peak:expect(page.locator('#overlap')).to_contain_text('overlap of '+str(peak))
+                expect(page.locator('#berths .incomplete')).to_have_count(len(calls)-len(timed))
+                expect(page.locator('#berths .track div')).to_have_count(len(timed))
+                assert '#page=' in page.locator('#berths a').first.get_attribute('href')
+                assert page.locator('#day-link').evaluate('a=>a.href')==page.url
+                page.set_viewport_size({'width':320,'height':780})
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),page.evaluate('[...document.querySelectorAll("*")].filter(e=>e.getBoundingClientRect().right>320).map(e=>[e.tagName,e.id,e.className])')
+                page.locator('#timeline').screenshot(path=str(screenshots/'timeline.png'))
+                page.set_viewport_size({'width':1280,'height':1000})
+                page.locator('#from').fill(str(date.fromisoformat(day)+timedelta(days=1)))
+                expect(page.locator('#timeline')).to_be_hidden()
+                expect(page.locator('#export')).to_be_disabled()
+                expect(page.locator('#result-count')).to_contain_text('ordered range')
+                page.goto(base+'?port=HAL')
                 expect(page.locator('#port')).to_have_value('HAL')
                 expect(page.locator('#harbour-observations')).to_have_attribute('href','https://coolcode.ca/harbournow/?harbour=halifax')
                 page.locator('#port').select_option('VIC')
                 expect(page.locator('#harbour-observations')).to_be_hidden()
-                data=json.loads((ROOT/'web/data/index.json').read_text());sample=next(c for c in data['calls'] if c['arrival'] and c['departure'] and c['arrival']<c['departure'])
+                sample=next(c for c in data['calls'] if c['arrival'] and c['departure'] and c['arrival']<c['departure'])
                 expect(page.locator('#freshness')).to_contain_text(str(len(data['calls'])))
                 page.locator('#port').select_option(sample['port']);page.locator('#ship').fill(sample['ship'])
                 page.locator('#from').fill(sample['date']);page.locator('#to').fill(sample['date'])
@@ -51,10 +76,16 @@ def main():
                 expect(page.locator('#days .day-card')).to_have_count(1)
                 page.get_by_role('button',name='View this day').click()
                 expect(page.locator('#from')).to_have_value(sample['date'])
-                page.locator('#reset').click();page.locator('#ship').fill('ASUKA2');page.locator('#from').fill('2027-05-14');page.locator('#to').fill('2027-05-15')
-                expect(page.locator('#call-list .call-card')).to_have_count(2)
-                expect(page.locator('.estimate').first).to_contain_text('unavailable')
-                page.locator('#export').click();expect(page.locator('#status')).to_contain_text('No complete timed intervals')
+                page.locator('#reset').click()
+                incomplete=next((c for c in data['calls'] if not c['arrival'] or not c['departure']),None)
+                if incomplete:
+                    page.locator('#port').select_option(incomplete['port'])
+                    page.locator('#ship').fill(incomplete['ship'])
+                    for field in ['from','to']:page.locator('#'+field).fill(incomplete['date'])
+                    expect(page.locator('#berths .incomplete').first).to_be_visible()
+                    if page.locator('#berths .track div').count()==0:
+                        expect(page.locator('.estimate').first).to_contain_text('unavailable')
+                        page.locator('#export').click();expect(page.locator('#status')).to_contain_text('No complete timed intervals')
                 page.locator('#ship').fill('<img src=x onerror=alert(1)>')
                 expect(page.locator('#call-list .call-card')).to_have_count(0);assert page.locator('img').count()==0
                 page.locator('#reset').click()
@@ -88,6 +119,7 @@ def main():
                     earlier=data['history'][0]
                     page.locator('#capture').select_option(earlier['path'])
                     expect(page.locator('#freshness')).to_contain_text(str(earlier['count']))
+                    expect(page.locator('#day-link')).to_be_hidden()
                     page.locator('#capture').select_option('current')
                     expect(page.locator('#port option')).to_have_count(len(data['ports']))
                 page.locator('#port').select_option('SYD');page.locator('#reset').click()

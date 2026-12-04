@@ -16,6 +16,12 @@ Favourites stay in this tab until you explicitly save them on this device. Expor
 Sources are checked independently every day. If one fails, its earlier verified rows and their original check time remain visible while other ports can update. An unavailable port without a prior capture shows no fabricated calls. Always confirm plans with the official port source and your cruise operator.
 <!-- /coolcode:guide -->
 
+## Comparing a day
+
+The schedule opens a timeline on the earliest matching date with the highest known overlap. Change the preview date without narrowing the calendar export. The timeline follows the active filters and preserves the date while it still matches. Each ship links to the port source. Incomplete times stay visible without an invented bar.
+
+[Compare Vancouver calls on May 14, 2027](https://coolcode.ca/portwindow/?port=VAN&date=2027-05-14#timeline). A day link opens the latest schedule for that port and date with all ships included. It excludes private favourites, search text and planning buffers. Historical captures have no latest-day link.
+
 ## Build and check
 
 No paid service or API key is required. Python 3.12+, PyMuPDF 1.26.6 for collection/tests and Node 24 are used in CI.

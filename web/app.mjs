@@ -1,5 +1,6 @@
-import {dateOnly,selectCalls,bufferWindow,clock,dayStats,calendar,validateFavourites,upgradeCapture,coverageMessage} from './model.mjs';
+import {duration,minutes,dateOnly,selectCalls,bufferWindow,clock,dayStats,calendar,validateFavourites,upgradeCapture,coverageMessage} from './model.mjs';
 const $=id=>document.getElementById(id),KEY='coolcode:portwindow:favourites';
+let previewDays=new Map();
 let data,current,favourites=new Set(),limit=60,selected=[],loading=false;
 function node(tag,value,cls){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;return n;}
 function button(label,fn,cls){const b=node('button',label,cls);b.type='button';b.addEventListener('click',fn);return b;}
@@ -15,7 +16,7 @@ function buffers(){const a=$('after').value,b=$('before').value;if(!a||!b)throw 
 function render(){
  if(!data||loading)return;
  try{
-  selected=selectCalls(data.calls,filters());coverage();const [after,before]=buffers();bufferWindow({arrival:'00:00',departure:'24:00'},after,before);
+  coverage();$('status').textContent='';selected=selectCalls(data.calls,filters());const [after,before]=buffers();bufferWindow({arrival:'00:00',departure:'24:00'},after,before);
   $('result-count').textContent=selected.length+' matching schedule entries · '+new Set(selected.map(c=>c.ship)).size+' ships · '+new Set(selected.map(c=>c.date)).size+' dates';
   $('export').disabled=selected.length===0;
   const fragment=document.createDocumentFragment();
@@ -29,15 +30,51 @@ function render(){
    fragment.append(article);
   }
   $('call-list').replaceChildren(fragment);$('more').hidden=selected.length<=limit;renderDays();
- }catch(error){selected=[];$('call-list').replaceChildren();$('days').replaceChildren();$('export').disabled=true;say(error.message);}
+ }catch(error){selected=[];$('timeline').hidden=true;$('more').hidden=true;$('result-count').textContent=error.message;$('call-list').replaceChildren();$('days').replaceChildren();$('export').disabled=true;say(error.message);}
 }
+function drawTimeline(){
+ const date=$('preview-date').value,calls=previewDays.get(date);
+ $('timeline').hidden=!calls;
+ if(!calls)return;
+ const stats=dayStats(calls),name=port($('port').value).name;
+ $('overlap').textContent=name+' · '+(stats.unknown===stats.count?'No complete intervals to compare.':'Peak scheduled overlap of '+stats.peak+' '+(stats.peak===1?'ship':'ships')+'.')+
+   (stats.unknown?' Excluded '+stats.unknown+' incomplete '+(stats.unknown===1?'entry.':'entries.'):'');
+ const rows=calls.map(c=>{
+  const row=node('div',undefined,'berth'),a=source(c);
+  a.textContent=c.ship+' ↗';
+  a.title='Open published schedule'+(c.page?' on page '+c.page:'');
+  row.append(a,node('span',(c.arrival||'Unknown')+' → '+(c.departure||'Unknown')));
+  const track=node('div',undefined,'track'),length=duration(c);
+  track.setAttribute('aria-hidden','true');
+  if(length){
+   const bar=node('div');
+   bar.style.marginLeft=minutes(c.arrival)/14.4+'%';
+   bar.style.width=length/14.4+'%';
+   track.append(bar);
+  }else track.classList.add('incomplete');
+  row.append(track);return row;
+ });
+ $('berths').replaceChildren(...rows);
+ $('day-link').hidden=data!==current;
+ $('day-link').href='?'+new URLSearchParams({port:$('port').value,date})+'#timeline';
+}
+$('preview-date').addEventListener('change',drawTimeline);
 function renderDays(){
  const grouped=new Map();for(const c of selected){if(!grouped.has(c.date))grouped.set(c.date,[]);grouped.get(c.date).push(c);}
- const fragment=document.createDocumentFragment();
- for(const [date,calls] of grouped){const stats=dayStats(calls),article=node('article',undefined,'day-card');article.append(node('h3',day(date)),node('p',stats.count+' entries','day-number'),node('p','Peak timed overlap: '+stats.peak,'small'));
+ const fragment=document.createDocumentFragment(),options=document.createDocumentFragment();
+ const previous=$('preview-date').value;
+ let busiest='',peak=-1;
+ previewDays=grouped;
+ for(const [date,calls] of grouped){const stats=dayStats(calls),article=node('article',undefined,'day-card');
+  if(stats.peak>peak){peak=stats.peak;busiest=date;}
+  options.append(new Option(day(date)+' · '+calls.length+(calls.length===1?' entry':' entries'),date));article.append(node('h3',day(date)),node('p',stats.count+' entries','day-number'),node('p','Peak timed overlap: '+stats.peak,'small'));
   if(stats.unknown)article.append(node('p',stats.unknown+' incomplete intervals excluded','small'));
   article.append(button('View this day',()=>{$('from').value=date;$('to').value=date;limit=60;render();tab('calls');}));fragment.append(article);
- }$('days').replaceChildren(fragment);if(!grouped.size)$('days').append(node('p','No dates match the current filters.'));
+ }
+ $('preview-date').replaceChildren(options);
+ $('preview-date').value=grouped.has(previous)?previous:busiest;
+ drawTimeline();
+ $('days').replaceChildren(fragment);if(!grouped.size)$('days').append(node('p','No dates match the current filters.'));
 }
 function coverage(){
  const p=port($('port').value);if(!p)return;const dates=data.calls.filter(c=>c.port===p.code).map(c=>c.date).sort();const note=coverageMessage({...p,last_date:dates.at(-1)});
@@ -72,17 +109,30 @@ function selectCapture(value){
  data=upgradeCapture(value);const previous=$('port').value || new URLSearchParams(location.search).get('port');const fragment=document.createDocumentFragment();for(const p of data.ports){const option=node('option',p.name+' · '+p.region+(p.season?' · '+p.season:' · '+p.status));option.value=p.code;fragment.append(option);}$('port').replaceChildren(fragment);if(data.ports.some(p=>p.code===previous))$('port').value=previous;
  $('port').disabled=false;$('load').disabled=false;const years=document.createDocumentFragment(),all=node('option','All published years');all.value='';years.append(all);for(const year of data.seasons){const option=node('option',String(year));option.value=String(year);years.append(option);}$('season').replaceChildren(years);details();reset();
 }
-function reset(){$('season').value=String(port($('port').value)?.season||'');$('ship').value='';$('from').value='';$('to').value='';$('favourites-only').checked=false;limit=60;render();say('Showing all dates in this capture.');}
+function reset(){$('preview-date').value='';$('season').value=String(port($('port').value)?.season||'');$('ship').value='';$('from').value='';$('to').value='';$('favourites-only').checked=false;limit=60;render();say('Showing all dates in this capture.');}
 async function fetchCapture(path){const r=await fetch(path,{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);return upgradeCapture(await r.json());}
 for(const id of ['season','ship','from','to','favourites-only','after','before'])$(id).addEventListener('input',()=>{limit=60;render();});
 $('port').addEventListener('input',()=>{
- const url=new URL(location.href);url.searchParams.set('port',$('port').value);history.replaceState(null,'',url);
+ $('preview-date').value='';
+ const url=new URL(location.href);url.searchParams.delete('date');url.searchParams.set('port',$('port').value);history.replaceState(null,'',url);
  const year=port($('port').value)?.season;$('season').value=String(year||'');for(const id of ['from','to'])if(year&&$(id).value&&Number($(id).value.slice(0,4))!==year)$(id).value='';limit=60;render();});
 $('reset').addEventListener('click',reset);$('more').addEventListener('click',()=>{limit+=60;render();});
 $('save').addEventListener('click',()=>{try{validateFavourites([...favourites]);localStorage.setItem(KEY,JSON.stringify([...favourites]));say('Saved '+favourites.size+' favourites on this device.');}catch(error){say(error.message);}});
 $('load').addEventListener('click',()=>{try{const raw=localStorage.getItem(KEY);if(!raw)throw new Error('No saved favourites on this device.');favourites=validateFavourites(JSON.parse(raw));render();const missing=[...favourites].filter(id=>!data.calls.some(c=>c.id===id)).length;say('Loaded '+favourites.size+' favourites.'+(missing?' '+missing+' are absent from this capture and retained for historical comparisons.':''));}catch(error){say(error.message);}});
 $('forget').addEventListener('click',()=>{try{localStorage.removeItem(KEY);say('Deleted the saved copy. This tab still has your current favourites.');}catch(error){say(error.message);}});
 $('export').addEventListener('click',()=>{try{const result=calendar(selected,data.ports,data.checked_at);if(!result.count)throw new Error('No complete timed intervals can be exported. Unknown times remain unknown.');const url=URL.createObjectURL(new Blob([result.text],{type:'text/calendar;charset=utf-8'})),a=node('a');a.href=url;a.download='portwindow-'+(port($('port').value)?.season||data.seasons.join('-'))+'.ics';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);say('Exported '+result.count+' published intervals. '+result.skipped+' incomplete intervals skipped. Your personal buffers are not calendar departure times.');}catch(error){say(error.message);}});
-$('capture').addEventListener('change',async()=>{const previous=data;loading=true;$('export').disabled=true;try{const path=$('capture').value;if(path==='current')data=current;else{if(!/^history\/[0-9TZ]+\.json$/.test(path)||!current.history.some(h=>h.path===path))throw new Error('Invalid capture path');data=await fetchCapture('./data/'+path);}loading=false;selectCapture(data);}catch(error){loading=false;data=previous;$('capture').value=previous===current?'current':current.history.find(h=>h.checked_at===previous.checked_at)?.path||'current';render();say('Could not load that historical capture. Your previous view is retained.');}});
-async function init(){try{current=await fetchCapture('./data/index.json');data=current;for(const h of current.history){const option=node('option',when(h.checked_at)+' · '+(h.seasons||[h.season]).join(', ')+' · '+h.ports.join(', '));option.value=h.path;$('capture').append(option);}$('capture').disabled=false;selectCapture(data);}catch(error){$('freshness').textContent='Schedule capture unavailable. Open the official source links above.';for(const id of ['export','load','capture'])$(id).disabled=true;}}
+$('capture').addEventListener('change',async()=>{const previous=data;loading=true;$('capture').disabled=true;$('export').disabled=true;try{const path=$('capture').value;if(path==='current')data=current;else{if(!/^history\/[0-9TZ]+\.json$/.test(path)||!current.history.some(h=>h.path===path))throw new Error('Invalid capture path');data=await fetchCapture('./data/'+path);}loading=false;selectCapture(data);}catch(error){loading=false;data=previous;$('capture').value=previous===current?'current':current.history.find(h=>h.checked_at===previous.checked_at)?.path||'current';render();say('Could not load that historical capture. Your previous view is retained.');}finally{$('capture').disabled=false;}});
+async function init(){try{current=await fetchCapture('./data/index.json');data=current;for(const h of current.history){const option=node('option',when(h.checked_at)+' · '+(h.seasons||[h.season]).join(', ')+' · '+h.ports.join(', '));option.value=h.path;$('capture').append(option);}$('capture').disabled=false;selectCapture(data);
+ const params=new URLSearchParams(location.search),date=params.get('date');
+ if(params.has('port')&&!port(params.get('port'))){
+  $('coverage-message').textContent='Unknown linked port. Choose a listed port above. '+$('coverage-message').textContent;
+  $('coverage').scrollIntoView();
+ }else if(date!==null){
+  if(dateOnly(date)){
+   $('from').value=date;$('to').value=date;render();
+   if(!$('timeline').hidden && location.hash==='#timeline')$('timeline').scrollIntoView();
+   if(!selected.length)say('No published calls for that date in the latest schedule. Check port coverage or reset filters.');
+  }else say('The linked date is invalid. Showing all dates for this port.');
+ }
+ }catch(error){$('freshness').textContent='Schedule capture unavailable. Open the official source links above.';for(const id of ['export','load','capture'])$(id).disabled=true;}}
 init();
