@@ -86,6 +86,26 @@ class PartialRefreshTests(unittest.TestCase):
         self.assertEqual(ports['VAN']['checked_at'],'2026-11-26T12:00:00Z')
         self.assertEqual(status['checked_at'],'2026-11-25T12:00:00Z');self.assertEqual(status['failed_count'],1)
         self.assertEqual(first['calls'],second['calls'])
+    def test_targeted_retry_preserves_other_dates_and_survives_later_failure(self):
+        old,_=self.capture('2026-11-25T12:00:00Z')
+        now='2026-11-26T12:00:00Z'
+        def limited(url):
+            self.assertIn('sydneyport',url)
+            return self.fetch(url)
+        with patch('refresh.parse_marine_pdf',return_value=(2026,'2026-04-29',copy.deepcopy(self.atlantic))):
+            result=refresh(self.root,limited,now,only=['SYD'])
+        ports={p['code']:p for p in result['ports']}
+        self.assertEqual(ports['SYD']['targeted_checked_at'],now)
+        self.assertEqual(ports['VAN']['attempted_at'],old['attempted_at'])
+        self.assertEqual(result['checked_at'],old['checked_at'])
+        self.broken=True
+        later,_=self.capture('2026-11-27T12:00:00Z')
+        syd=next(p for p in later['ports'] if p['code']=='SYD')
+        self.assertEqual(syd['status'],'retained')
+        self.assertEqual(syd['targeted_checked_at'],now)
+        with self.assertRaisesRegex(ValueError,'configured port'):
+            refresh(self.root,limited,now,only=['UNKNOWN'])
+
     def test_invalid_source_year_is_rejected_before_publication(self):
         data,_=self.capture('2026-11-25T12:00:00Z')
         next(p for p in data['ports'] if p['code']=='SYD')['season']=2027

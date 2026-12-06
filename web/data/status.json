@@ -1,18 +1,18 @@
 {
-  "checked_at": "2026-12-04T12:55:42Z",
-  "attempted_at": "2026-12-05T18:58:48Z",
+  "checked_at": "2026-12-05T18:58:20Z",
+  "attempted_at": "2026-12-06T01:01:16Z",
   "state": "partial",
-  "failed_count": 3,
+  "failed_count": 1,
   "pending_count": 2,
   "count": 1484,
   "port_count": 5,
   "configured_port_count": 8,
-  "successful_count": 3,
+  "successful_count": 5,
   "seasons": [
     2026,
     2027
   ],
-  "sha256": "5dbf032c4000c2ffb8b80736371834dcab008b83ce3444d8401d272a90bd8fc2",
+  "sha256": "0da832b67f663eec0fc5513413bb15cfa8c244c0bc6d00ec8ef74c42b754b9fb",
   "ports": [
     {
       "code": "VAN",
@@ -66,17 +66,19 @@
       "code": "SYD",
       "season": 2026,
       "count": 90,
-      "status": "retained",
-      "checked_at": "2026-12-04T12:55:42Z",
-      "attempted_at": "2026-12-05T18:58:36Z"
+      "status": "ok",
+      "checked_at": "2026-12-06T01:01:11Z",
+      "attempted_at": "2026-12-06T01:01:11Z",
+      "targeted_checked_at": "2026-12-06T01:01:11Z"
     },
     {
       "code": "LOU",
       "season": 2026,
       "count": 6,
-      "status": "retained",
-      "checked_at": "2026-12-04T12:55:46Z",
-      "attempted_at": "2026-12-05T18:58:48Z"
+      "status": "ok",
+      "checked_at": "2026-12-06T01:01:16Z",
+      "attempted_at": "2026-12-06T01:01:16Z",
+      "targeted_checked_at": "2026-12-06T01:01:16Z"
     }
   ]
 }

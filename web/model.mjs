@@ -35,5 +35,5 @@ export function coverageMessage(port,now=new Date().toISOString()){
  const historical=end?end<today:port.season<Number(parts.year);
  const seasonText=historical?'All published '+port.season+' dates have passed. This is a prior sailing season, not an upcoming schedule.':port.season>Number(parts.year)?'Upcoming '+port.season+' published season.':port.season+' published season.';
  const retained=port.status==='retained'?' Latest refresh failed. Previously verified rows and their original check time are retained. '+port.message:'';
- return {kind:historical||retained?'warning':'coverage-ok',text:seasonText+retained};
+ return {kind:historical||retained?'warning':'coverage-ok',text:seasonText+(port.targeted_checked_at ? " The most recent successful schedule check was a separate port retry." : "")+retained};
 }

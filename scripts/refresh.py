@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Refresh each official port independently; preserve source years and prior good data."""
 from datetime import date, datetime, timezone, timedelta
+import argparse
 import hashlib
 from html.parser import HTMLParser
 from email.utils import parsedate_to_datetime
@@ -190,11 +191,15 @@ def identify(rows,entry):
 def schedule_signature(ports):
     return [{k:p.get(k) for k in ('code','name','season','url','edition','sha256','count')} for p in ports]
 
-def refresh(root=ROOT,fetch=read_url,now=None):
+def refresh(root=ROOT,fetch=read_url,now=None,only=None):
     config=json.loads((root/'config/ports.json').read_text())
     path=root/'web/data/index.json';original=json.loads(path.read_text()) if path.exists() else None
     old=validate_public(original) if original else None
     oldports={p['code']:p for p in old['ports']} if old else {}
+    if only is not None:
+        configured={p['code'] for p in config['ports']}
+        if not only or not set(only)<=configured:raise ValueError('Select one or more configured port codes')
+        if configured!=set(oldports):raise ValueError('Run a full refresh after changing port coverage')
     cache={};robots={}
     def get(url):
         trusted(url)
@@ -218,6 +223,10 @@ def refresh(root=ROOT,fetch=read_url,now=None):
     ports=[];calls=[]
     for entry in config['ports']:
         code=entry['code'];prior=oldports.get(code);rows=[]
+        if only is not None and code not in only:
+            ports.append(deepcopy(prior))
+            calls.extend(deepcopy(c) for c in old['calls'] if c['port']==code)
+            continue
         base={k:entry[k] for k in ('code','name','timezone','region')}
         url=entry.get('url') or entry['index']
         try:
@@ -235,6 +244,7 @@ def refresh(root=ROOT,fetch=read_url,now=None):
             identify(rows,entry)
             checked=now or datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')
             p=base|{'url':url,'season':season,'edition':edition,'sha256':hashlib.sha256(raw).hexdigest(),'count':len(rows),'status':'ok','checked_at':checked,'attempted_at':checked,'availability_checked_at':checked,'message':''}
+            if only is not None:p['targeted_checked_at']=checked
         except (OSError,ValueError,KeyError,RuntimeError) as error:
             checked=now or datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')
             pending=isinstance(error,PendingSchedule)
@@ -264,7 +274,7 @@ def refresh(root=ROOT,fetch=read_url,now=None):
     payload=(json.dumps(capture,ensure_ascii=False,separators=(',',':'))+'\n').encode()
     failed=sum(p['status'] in ('unavailable','retained') for p in ports)
     pending=sum(p['status']=='pending' for p in ports)
-    status={'checked_at':checked,'attempted_at':attempted,'state':'partial' if failed or pending else 'ok','failed_count':failed,'pending_count':pending,'count':len(calls),'port_count':sum(p['count']>0 for p in ports),'configured_port_count':len(ports),'successful_count':sum(p['status']=='ok' for p in ports),'seasons':seasons,'sha256':hashlib.sha256(payload).hexdigest(),'ports':[{k:p[k] for k in ('code','season','count','status','checked_at','attempted_at')} for p in ports]}
+    status={'checked_at':checked,'attempted_at':attempted,'state':'partial' if failed or pending else 'ok','failed_count':failed,'pending_count':pending,'count':len(calls),'port_count':sum(p['count']>0 for p in ports),'configured_port_count':len(ports),'successful_count':sum(p['status']=='ok' for p in ports),'seasons':seasons,'sha256':hashlib.sha256(payload).hexdigest(),'ports':[{k:p[k] for k in ('code','season','count','status','checked_at','attempted_at','targeted_checked_at') if k in p} for p in ports]}
     path.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=path.parent) as directory:
         staged=Path(directory);(staged/'index.json').write_bytes(payload);(staged/'status.json').write_text(json.dumps(status,indent=2)+'\n')
@@ -277,4 +287,7 @@ def refresh(root=ROOT,fetch=read_url,now=None):
     print('Published '+str(len(calls))+' schedule entries; '+str(failed)+' unavailable/retained and '+str(pending)+' pending sources.')
     return status
 
-if __name__=='__main__':refresh()
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--only',nargs='+',metavar='PORT',help='Recheck selected port codes, preserving dates and rows elsewhere')
+    refresh(only=parser.parse_args().only)
