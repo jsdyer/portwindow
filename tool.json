@@ -1,7 +1,7 @@
 {
   "id": "portwindow",
   "title": "Port Window",
-  "description": "Compare published cruise schedules across Pacific and Maritime ports, with clear source years and personal time buffers.",
+  "description": "Compare published cruise schedules across Pacific and Maritime ports, set personal time buffers and compare harbour pilot fees at four Maritime ports.",
   "category": "places",
   "tags": [
     "travel",
@@ -13,6 +13,8 @@
     "Saint John",
     "Vancouver",
     "Alaska",
+    "pilotage",
+    "port fees",
     "schedule"
   ],
   "icon": "map",
@@ -22,7 +24,7 @@
   "access": "browser",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Official port schedules checked independently each day. Published years, missing releases and retained captures are shown per port; no live positions or crowd estimates.",
+    "detail": "Official port schedules checked independently each day. Published years, missing releases and retained captures are shown per port; no live positions or crowd estimates. Pilotage examples use a separately reviewed June 2026 tariff.",
     "cadence": "Daily",
     "probes": [
       {

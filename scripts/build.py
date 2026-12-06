@@ -56,15 +56,15 @@ def version_assets(stage):
 
     def local_reference(match):
         quote, relative = match.group(1), match.group(2)
-        target = stage / relative.removeprefix("./")
+        target = path.parent / relative
         if target.is_file() and target.suffix in {".mjs", ".css", ".json"}:
             return f"{quote}{relative}?v={version}{quote}"
         return match.group(0)
 
     # Version imports and config fetches together, so an updated app never imports
     # a still-fresh cached module from the previous release.
-    references = re.compile(r"([\"'])(\./[^\"'?]+)\1")
-    for path in [stage / "index.html", *stage.glob("*.mjs")]:
+    references = re.compile(r"([\"'])(\.\.?/[^\"'?]+)\1")
+    for path in [*stage.rglob("*.html"), *stage.rglob("*.mjs")]:
         path.write_text(references.sub(local_reference, path.read_text(encoding="utf-8")), encoding="utf-8")
     return version
 
@@ -128,6 +128,11 @@ def build(root=ROOT):
             raise ValueError("Unresolved template placeholder in web/index.html")
         page = add_search_metadata(page, tool)
         index.write_text(page, encoding="utf-8")
+        fees = stage / "cruise-ship-pilotage-fees/index.html"
+        html = fees.read_text(encoding="utf-8")
+        for token, markup in reporting.items():
+            html = html.replace(token, markup if on_coolcode else "")
+        fees.write_text(html, encoding="utf-8")
         write_port_feeds(stage, capture)
         version_assets(stage)
         (stage / ".nojekyll").touch()

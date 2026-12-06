@@ -7,6 +7,8 @@ Choose a port and its published schedule year, search any vessel in that source,
 
 For Halifax or Vancouver, open Harbour Now from the port coverage panel to compare the published calls with separately timestamped vessel observations.
 
+[Compare cruise ship pilotage fees](https://coolcode.ca/portwindow/cruise-ship-pilotage-fees/) for the same ship in Halifax, Saint John, Sydney and Charlottetown. Try one trip or both directions, then pick a bar to see which charge applies. The June 2026 examples exclude extras and cannot establish a particular operator’s bill.
+
 Each port keeps its own year and last successful check. Sydney and Louisbourg currently publish 2026 schedules, while the Pacific sources publish 2027. Past sailing dates are labelled as a prior season. A fresh download of an old schedule does not turn it into an upcoming schedule. Halifax's public source is currently inaccessible to the collector; Charlottetown says its schedule is coming soon, and Saint John says the 2027 release is expected in January. Their official links stay prominent.
 
 Use the daily calendar to compare scheduled entries and peak overlap among intervals with both times. It does not estimate crowds or passenger numbers. Set your own minutes after arrival and before departure to estimate a planning window; your operator decides disembarkation and all-aboard times. Blank times remain unknown, 24:00 means the end of that date, and separate overnight rows remain separate.
@@ -77,6 +79,10 @@ Thus a blocked source cannot silently receive a fresh check date. If all sources
 Up to six earlier changed captures and 100 observed differences are retained. Captures retain original seasons and port coverage. Source editions are not replaced by run dates. Ship-name/date changes appear as removal/addition; pagination changes alone are not time changes.
 
 ## Expand or customize
+
+Pilotage is a dated reference. The [Atlantic Pilotage Authority guide](https://www.atlanticpilotage.com/pilotage-and-other-charges/customer-guide-to-charges/) effective 1 June 2026 was reviewed on 6 December 2026. The existing Pages job checks the listed guide and PDF digest separately from schedules. A change or failed check produces a warning and leaves the dated edition in place. This check never advances the manual review date or the schedule probe.
+
+When a guide changes, check Table 1, appendices A/B, and sections B.2.d–i. Edit rates by schedule code in `web/pilotage.mjs`. Each new entry gets a bar, breakdown and port link. Update the examples, preset measurements (length, breadth, moulded depth in metres and GT), exclusions, exceptions, review date and source links in `web/cruise-ship-pilotage-fees/index.html`. Presets are hypothetical and visitor measurements stay in memory. Verify the new PDF before replacing its SHA-256 in `scripts/check_pilotage.py`. Run that script, update expected amounts in tests, tool.json and this guide, run the checks above, then push to main for Pages and sync the catalogue and sitemap. Arithmetic keeps full precision until display, so two trips can differ by a dollar from twice the rounded figure. No ship or tariff is inferred from a schedule date.
 
 Edit config/ports.json to add a reviewed official port with a unique code, display name, region, IANA timezone, adapter and defensible minimum_calls floor. The CLAA source has an explicit configured year; Maritime PDF/HTML adapters derive the year from the actual publication. A new HTML layout or ambiguous season must be reviewed before its data is accepted. The frontend derives ports, years, searches and counts from the source data, not a starter list.
 

@@ -34,6 +34,18 @@ class BuildTests(unittest.TestCase):
         self.assertFalse((self.root / "dist/private.txt").exists())
         self.assertTrue((self.root / "dist/.nojekyll").exists())
 
+    def test_fee_page_is_discoverable_and_versions_nested_assets(self):
+        build(self.root)
+        dist = self.root / 'dist'
+        route = 'cruise-ship-pilotage-fees/'
+        self.assertIn('./' + route, (dist / 'index.html').read_text())
+        page = (dist / route / 'index.html').read_text()
+        self.assertIn('href="https://coolcode.ca/portwindow/' + route + '"', page)
+        self.assertNotIn('{{', page)
+        self.assertIn('../style.css?v=', page)
+        self.assertIn('./fees.mjs?v=', page)
+        self.assertIn('../pilotage.mjs?v=', (dist / route / 'fees.mjs').read_text())
+
     def test_port_exports_keep_coverage_and_only_matching_calls(self):
         build(self.root)
         capture = json.loads((self.root / 'web/data/index.json').read_text())

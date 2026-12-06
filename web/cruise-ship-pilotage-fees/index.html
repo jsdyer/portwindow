@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What does a cruise ship pay for pilotage in Halifax? | Port Window</title>
+<meta name="description" content="Compare cruise ship pilotage fees in Halifax, Sydney, Saint John and Charlottetown. Change ship size and see when a late Halifax schedule change costs $941.">
+<link rel="canonical" href="https://coolcode.ca/portwindow/cruise-ship-pilotage-fees/">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="./fees.css">
+{{VISIT_COUNTER}}
+</head>
+<body data-tool="portwindow">
+<header class="top"><a href="../">← Port Window schedules</a><a href="https://coolcode.ca/">CoolCode</a></header>
+<main>
+<p class="eyebrow">Behind a port call · Atlantic Canada · CAD</p>
+<h1>What does a cruise ship pay for a harbour pilot?</h1>
+<p class="intro">A marine pilot helps guide a ship through local waters. For a 300 m ship (36 m wide, 20 m moulded depth, 110,000 GT), the regular charge in Halifax is about <strong>$4,331 in</strong> and <strong>$4,331 out</strong>. Take the same ship to Sydney, Nova Scotia, and each trip is about <strong>$9,524</strong>.</p>
+<p>Atlantic Pilotage Authority rates effective <time datetime="2026-06-01">1 June 2026</time>. These are illustrative ships. The schedule alone cannot tell us what an operator paid. <a href="#sources">Rates and exclusions</a></p>
+<noscript>Turn on JavaScript to change the example. The fee rules and sources below remain available.</noscript>
+<div id="calculator" hidden>
+<section class="controls">
+<h2>Choose a ship</h2>
+<div id="presets" aria-label="Example ship dimensions">
+<button data-size="110 18 8 8000">110 m</button>
+<button data-size="230 30 14 60000">230 m</button>
+<button data-size="300 36 20 110000">300 m</button>
+</div>
+<div class="dimensions">
+<label>Length (m)<input id="length" type="number" step="any" value="300" required></label>
+<label>Breadth (m)<input id="breadth" type="number" step="any" value="36" required></label>
+<label>Moulded depth (m)<input id="depth" type="number" step="any" value="20" required></label>
+<label>Gross tonnage (GT)<input id="gt" type="number" min="1" value="110000" required></label>
+</div>
+<p class="small">Use overall length and maximum hull breadth. Measure depth amidships from the keel plate to the uppermost continuous deck. Draught only measures how far the ship sits in the water. GT describes enclosed size.</p>
+<label>Trips to price<select id="trips"><option value="2">Arrival and departure</option><option value="1">One way</option></select></label>
+</section>
+<section class="comparison">
+<h2>Same ship, different harbour</h2>
+<p>Regular pilotage only, rounded to the nearest dollar. Pick a port to see the calculation.</p>
+<div id="bars"></div>
+<p id="message" role="status"></p>
+</section>
+<section id="receipt">
+<p class="eyebrow">Inside the calculation · One way</p>
+<h2 id="place"></h2>
+<ol id="math"></ol>
+<a id="schedule"></a>
+</section>
+</div>
+<section class="rules">
+<h2>Can changing a pilot’s arrival time cost $941?</h2>
+<p>Yes. In Halifax, for assignments from 9:01 pm through 5:59 am, the first change to a tentative time after 9 pm is free under this rule. Each further change costs <strong>$941</strong>. The penalty drops away if the revised time is 8:30 am or later for arrivals, or 7:30 am or later for departures and moves.</p>
+<p>Imagine an arrival booked for 4 am. After 9 pm the operator pushes it to 5 am, then to 5:30 am. That second change adds $941. Moving it to 9 am instead would put it outside the penalty.</p>
+<div id="night" hidden>
+<label>Try a second change for that Halifax arrival<select id="revised">
+<option value="330">5:30 am</option><option value="509">8:29 am</option><option value="510">8:30 am</option><option value="540">9:00 am</option>
+</select></label>
+<p id="penalty" role="status"></p>
+</div>
+<p><strong>Where the pilot boards matters too.</strong> Halifax adds $668 when the pilot must board at the outer station. In Charlottetown the pilot boat charge for boarding or leaving the ship is 115% of the boat hire cost. A hypothetical $1,000 hire would mean a $1,150 charge.</p>
+</section>
+<section id="sources">
+<h2>What else is on the bill?</h2>
+<p>The comparison uses Table 1 for an ordinary powered ship with one pilot. The Authority compares the ship’s dimensions and tonnage, adds the basic fee to the higher charge and applies the port minimum. It uses the same rates for each direction. Arrival and departure count as separate trips. We round only for display. A move between berths has its own calculation.</p>
+<p>Even routine extras are separate. The guide lists a $34 administration charge per one-way trip and a further $100 infrastructure charge in Halifax, Saint John and Sydney. Charlottetown has a $98 training charge. The bars exclude these, pilot boats, fuel, travel, delays, other extras, taxes and the port’s own fees for services such as berthing.</p>
+<p>Check the <a id="guide" href="https://www.atlanticpilotage.com/pilotage-and-other-charges/customer-guide-to-charges/">Authority’s guide index</a> before relying on rates. We reviewed the <a id="edition" href="https://www.atlanticpilotage.com/wp-content/uploads/_pda/2026/09/Customer-Guide-to-Charges-June-1-2026.pdf">June 2026 guide (PDF)</a> on 6 December 2026. See Table 1, appendices A and B, and sections B.2.d (XVIII and XIX) and B.2.e–i for extras. This edition stays fixed when schedules refresh.</p>
+<p><a href="https://www.portofhalifax.ca/port-operations-centre/marine-operations-and-terminal-hours/port-tariffs/">Halifax Port Authority tariffs</a> · <a href="../?port=HAL">Halifax schedule coverage</a> · <a href="https://coolcode.ca/harbournow/?harbour=halifax">Vessels observed in Halifax</a></p>
+</section>
+</main>
+<footer><span>Ship inputs stay on this page.</span><nav><a href="../">Port Window</a>{{ISSUE_LINK}}</nav></footer>
+<script type="module" src="./fees.mjs"></script>
+</body></html>

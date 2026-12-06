@@ -34,6 +34,9 @@ jobs:
         run: |
           python3 -m pip install -r scripts/requirements.txt
           python3 scripts/refresh.py
+      - name: Compare the dated pilotage guide with the Authority
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: python3 scripts/check_pilotage.py || echo '::warning::Review the pilotage guide. Its edition, contents or availability changed. The calculator retains the dated rates.'
       - name: Report individual source availability
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |

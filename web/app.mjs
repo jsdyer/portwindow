@@ -1,3 +1,4 @@
+import {ports as pilotagePorts} from './pilotage.mjs';
 import {duration,minutes,dateOnly,selectCalls,bufferWindow,clock,dayStats,exportable,calendar,validateFavourites,upgradeCapture,coverageMessage} from './model.mjs';
 const $=id=>document.getElementById(id),KEY='coolcode:portwindow:favourites';
 let previewDays=new Map();
@@ -90,6 +91,12 @@ function coverage(){
  $('coverage-title').textContent=p.name+' · '+(p.season?p.season+' published schedule':'schedule availability');$('coverage-message').textContent=note.text;$('coverage').className='coverage '+note.kind;
  $('coverage-dates').textContent=(p.checked_at?'Schedule last successfully checked '+when(p.checked_at)+'. ':p.availability_checked_at?'Availability page checked '+when(p.availability_checked_at)+'. ':'')+'Latest attempt '+when(p.attempted_at)+'.'+(dates.length?' Coverage: '+dates[0]+' to '+dates.at(-1)+'.':'');
  $('coverage-source').href=p.url;
+ const fee=$('pilotage-link');
+ fee.hidden=!Object.hasOwn(pilotagePorts,p.code);
+ if(!fee.hidden){
+  fee.href='./cruise-ship-pilotage-fees/?port='+p.code;
+  fee.textContent='Compare '+p.name+' pilotage fees';
+ }
  const harbour={HAL:'halifax', VAN:'vancouver'}[p.code];
  const link=$('harbour-observations');
  link.hidden=!harbour;
