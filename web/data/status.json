@@ -1,6 +1,6 @@
 {
   "checked_at": "2026-12-06T01:01:11Z",
-  "attempted_at": "2026-12-06T13:45:43Z",
+  "attempted_at": "2026-12-06T15:43:15Z",
   "state": "partial",
   "failed_count": 3,
   "pending_count": 2,
@@ -12,31 +12,31 @@
     2026,
     2027
   ],
-  "sha256": "40babcceb1822f1ec1f4e766758b4dcb096d0515a7901beaac9dba533db844e0",
+  "sha256": "a28c50a7faa7ffe65b67bfb2d49b1d7636d407d103d2adf7b134d22c0f0ffd01",
   "ports": [
     {
       "code": "VAN",
       "season": 2027,
       "count": 369,
       "status": "ok",
-      "checked_at": "2026-12-06T13:45:15Z",
-      "attempted_at": "2026-12-06T13:45:15Z"
+      "checked_at": "2026-12-06T15:42:47Z",
+      "attempted_at": "2026-12-06T15:42:47Z"
     },
     {
       "code": "VIC",
       "season": 2027,
       "count": 320,
       "status": "ok",
-      "checked_at": "2026-12-06T13:45:15Z",
-      "attempted_at": "2026-12-06T13:45:15Z"
+      "checked_at": "2026-12-06T15:42:47Z",
+      "attempted_at": "2026-12-06T15:42:47Z"
     },
     {
       "code": "JNU",
       "season": 2027,
       "count": 699,
       "status": "ok",
-      "checked_at": "2026-12-06T13:45:15Z",
-      "attempted_at": "2026-12-06T13:45:15Z"
+      "checked_at": "2026-12-06T15:42:48Z",
+      "attempted_at": "2026-12-06T15:42:48Z"
     },
     {
       "code": "HAL",
@@ -44,7 +44,7 @@
       "count": 0,
       "status": "unavailable",
       "checked_at": null,
-      "attempted_at": "2026-12-06T13:45:15Z"
+      "attempted_at": "2026-12-06T15:42:48Z"
     },
     {
       "code": "CHT",
@@ -52,7 +52,7 @@
       "count": 0,
       "status": "pending",
       "checked_at": null,
-      "attempted_at": "2026-12-06T13:45:17Z"
+      "attempted_at": "2026-12-06T15:42:48Z"
     },
     {
       "code": "SJN",
@@ -60,7 +60,7 @@
       "count": 0,
       "status": "pending",
       "checked_at": null,
-      "attempted_at": "2026-12-06T13:45:17Z"
+      "attempted_at": "2026-12-06T15:42:49Z"
     },
     {
       "code": "SYD",
@@ -68,7 +68,7 @@
       "count": 90,
       "status": "retained",
       "checked_at": "2026-12-06T01:01:11Z",
-      "attempted_at": "2026-12-06T13:45:31Z",
+      "attempted_at": "2026-12-06T15:43:03Z",
       "targeted_checked_at": "2026-12-06T01:01:11Z"
     },
     {
@@ -77,7 +77,7 @@
       "count": 6,
       "status": "retained",
       "checked_at": "2026-12-06T01:01:16Z",
-      "attempted_at": "2026-12-06T13:45:43Z",
+      "attempted_at": "2026-12-06T15:43:15Z",
       "targeted_checked_at": "2026-12-06T01:01:16Z"
     }
   ]
