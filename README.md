@@ -7,7 +7,7 @@ Choose a port and its published schedule year, search any vessel in that source,
 
 For Halifax or Vancouver, open Harbour Now from the port coverage panel to compare the published calls with separately timestamped vessel observations.
 
-[Compare cruise ship pilotage fees](https://coolcode.ca/portwindow/cruise-ship-pilotage-fees/) for the same ship in Halifax, Saint John, Sydney and Charlottetown. Try one trip or both directions, then pick a bar to see which charge applies. The June 2026 examples exclude extras and cannot establish a particular operator’s bill.
+Compare cruise ship pilotage fees for the same ship in Halifax, Saint John, Sydney and Charlottetown. Try one trip or both directions, then pick a bar to see which charge applies. The June 2026 examples exclude extras and cannot establish a particular operator’s bill.
 
 Each port keeps its own year and last successful check. Sydney and Louisbourg currently publish 2026 schedules, while the Pacific sources publish 2027. Past sailing dates are labelled as a prior season. A fresh download of an old schedule does not turn it into an upcoming schedule. Halifax's public source is currently inaccessible to the collector; Charlottetown says its schedule is coming soon, and Saint John says the 2027 release is expected in January. Their official links stay prominent.
 
@@ -17,6 +17,8 @@ Favourites stay in this tab until you explicitly save them on this device. Expor
 
 Sources are checked independently every day. If one fails, its earlier verified rows and their original check time remain visible while other ports can update. An unavailable port without a prior capture shows no fabricated calls. Always confirm plans with the official port source and your cruise operator.
 <!-- /coolcode:guide -->
+
+[Compare cruise ship pilotage fees](https://coolcode.ca/portwindow/cruise-ship-pilotage-fees/)
 
 The results count shows how many entries can be exported. The calendar button stays disabled when none have a complete interval. Season labels use the local date at the port, including on the last sailing day.
 
