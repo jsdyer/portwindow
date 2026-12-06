@@ -1,42 +1,42 @@
 {
-  "checked_at": "2026-12-05T18:58:20Z",
-  "attempted_at": "2026-12-06T01:01:16Z",
+  "checked_at": "2026-12-06T01:01:11Z",
+  "attempted_at": "2026-12-06T01:02:30Z",
   "state": "partial",
-  "failed_count": 1,
+  "failed_count": 3,
   "pending_count": 2,
   "count": 1484,
   "port_count": 5,
   "configured_port_count": 8,
-  "successful_count": 5,
+  "successful_count": 3,
   "seasons": [
     2026,
     2027
   ],
-  "sha256": "0da832b67f663eec0fc5513413bb15cfa8c244c0bc6d00ec8ef74c42b754b9fb",
+  "sha256": "72f202d7b714a324bb2fd0adaa9545260bade315309ca2f37543a8b1ad4ef390",
   "ports": [
     {
       "code": "VAN",
       "season": 2027,
       "count": 369,
       "status": "ok",
-      "checked_at": "2026-12-05T18:58:20Z",
-      "attempted_at": "2026-12-05T18:58:20Z"
+      "checked_at": "2026-12-06T01:02:01Z",
+      "attempted_at": "2026-12-06T01:02:01Z"
     },
     {
       "code": "VIC",
       "season": 2027,
       "count": 320,
       "status": "ok",
-      "checked_at": "2026-12-05T18:58:20Z",
-      "attempted_at": "2026-12-05T18:58:20Z"
+      "checked_at": "2026-12-06T01:02:02Z",
+      "attempted_at": "2026-12-06T01:02:02Z"
     },
     {
       "code": "JNU",
       "season": 2027,
       "count": 699,
       "status": "ok",
-      "checked_at": "2026-12-05T18:58:20Z",
-      "attempted_at": "2026-12-05T18:58:20Z"
+      "checked_at": "2026-12-06T01:02:02Z",
+      "attempted_at": "2026-12-06T01:02:02Z"
     },
     {
       "code": "HAL",
@@ -44,7 +44,7 @@
       "count": 0,
       "status": "unavailable",
       "checked_at": null,
-      "attempted_at": "2026-12-05T18:58:20Z"
+      "attempted_at": "2026-12-06T01:02:02Z"
     },
     {
       "code": "CHT",
@@ -52,7 +52,7 @@
       "count": 0,
       "status": "pending",
       "checked_at": null,
-      "attempted_at": "2026-12-05T18:58:21Z"
+      "attempted_at": "2026-12-06T01:02:03Z"
     },
     {
       "code": "SJN",
@@ -60,24 +60,24 @@
       "count": 0,
       "status": "pending",
       "checked_at": null,
-      "attempted_at": "2026-12-05T18:58:22Z"
+      "attempted_at": "2026-12-06T01:02:04Z"
     },
     {
       "code": "SYD",
       "season": 2026,
       "count": 90,
-      "status": "ok",
+      "status": "retained",
       "checked_at": "2026-12-06T01:01:11Z",
-      "attempted_at": "2026-12-06T01:01:11Z",
+      "attempted_at": "2026-12-06T01:02:17Z",
       "targeted_checked_at": "2026-12-06T01:01:11Z"
     },
     {
       "code": "LOU",
       "season": 2026,
       "count": 6,
-      "status": "ok",
+      "status": "retained",
       "checked_at": "2026-12-06T01:01:16Z",
-      "attempted_at": "2026-12-06T01:01:16Z",
+      "attempted_at": "2026-12-06T01:02:30Z",
       "targeted_checked_at": "2026-12-06T01:01:16Z"
     }
   ]
