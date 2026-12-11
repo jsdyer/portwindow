@@ -1,9 +1,9 @@
 {
   "checked_at": "2026-12-07T18:46:43Z",
-  "attempted_at": "2026-12-10T12:48:06Z",
+  "attempted_at": "2026-12-11T03:52:39Z",
   "state": "partial",
-  "failed_count": 3,
-  "pending_count": 2,
+  "failed_count": 4,
+  "pending_count": 1,
   "count": 1484,
   "port_count": 5,
   "configured_port_count": 8,
@@ -12,31 +12,31 @@
     2026,
     2027
   ],
-  "sha256": "db85e031d673f1106c7d5acafa17b553b59e3801bf02d229bab6d74385e425d5",
+  "sha256": "2c39b50d557c7d97162d321d6fe40e62a92a9b070be0b8499fb284f665cff7c7",
   "ports": [
     {
       "code": "VAN",
       "season": 2027,
       "count": 369,
       "status": "ok",
-      "checked_at": "2026-12-10T12:47:38Z",
-      "attempted_at": "2026-12-10T12:47:38Z"
+      "checked_at": "2026-12-11T03:52:12Z",
+      "attempted_at": "2026-12-11T03:52:12Z"
     },
     {
       "code": "VIC",
       "season": 2027,
       "count": 320,
       "status": "ok",
-      "checked_at": "2026-12-10T12:47:38Z",
-      "attempted_at": "2026-12-10T12:47:38Z"
+      "checked_at": "2026-12-11T03:52:12Z",
+      "attempted_at": "2026-12-11T03:52:12Z"
     },
     {
       "code": "JNU",
       "season": 2027,
       "count": 699,
       "status": "ok",
-      "checked_at": "2026-12-10T12:47:38Z",
-      "attempted_at": "2026-12-10T12:47:38Z"
+      "checked_at": "2026-12-11T03:52:12Z",
+      "attempted_at": "2026-12-11T03:52:12Z"
     },
     {
       "code": "HAL",
@@ -44,15 +44,15 @@
       "count": 0,
       "status": "unavailable",
       "checked_at": null,
-      "attempted_at": "2026-12-10T12:47:38Z"
+      "attempted_at": "2026-12-11T03:52:12Z"
     },
     {
       "code": "CHT",
       "season": null,
       "count": 0,
-      "status": "pending",
+      "status": "unavailable",
       "checked_at": null,
-      "attempted_at": "2026-12-10T12:47:39Z"
+      "attempted_at": "2026-12-11T03:52:12Z"
     },
     {
       "code": "SJN",
@@ -60,7 +60,7 @@
       "count": 0,
       "status": "pending",
       "checked_at": null,
-      "attempted_at": "2026-12-10T12:47:40Z"
+      "attempted_at": "2026-12-11T03:52:13Z"
     },
     {
       "code": "SYD",
@@ -68,7 +68,7 @@
       "count": 90,
       "status": "retained",
       "checked_at": "2026-12-07T18:46:43Z",
-      "attempted_at": "2026-12-10T12:47:53Z",
+      "attempted_at": "2026-12-11T03:52:26Z",
       "targeted_checked_at": "2026-12-07T18:46:43Z"
     },
     {
@@ -77,7 +77,7 @@
       "count": 6,
       "status": "retained",
       "checked_at": "2026-12-07T18:46:47Z",
-      "attempted_at": "2026-12-10T12:48:06Z",
+      "attempted_at": "2026-12-11T03:52:39Z",
       "targeted_checked_at": "2026-12-07T18:46:47Z"
     }
   ]
