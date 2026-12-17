@@ -25,6 +25,20 @@ export function upgradeCapture(value){
  if(value?.schema!==2||!Array.isArray(value.calls)||!value.calls.length||!Array.isArray(value.ports)||!Array.isArray(value.changes)||!Array.isArray(value.seasons)||!Number.isFinite(Date.parse(value.checked_at)))throw new Error('Invalid schedule capture');
  return value;
 }
+// Call only when the filtered schedule is empty. A missing source, a date
+// outside its published range and a valid search with no hits are distinct.
+export function emptySchedule(port,{season,from,to}={}){
+ if(!port.count){
+  const reason=port.status==='pending'?'is awaiting a published schedule':'has no verified schedule here';
+  return port.name+' '+reason+'. The number of calls is unknown. Check the official port link above.';
+ }
+ if(season && String(port.season)!==String(season))
+  return 'This capture covers '+port.name+' in '+port.season+' only. Select '+port.season+' or reset filters.';
+ if((from && from>port.last_date)||(to && to<port.first_date))
+  return 'Your dates fall outside the '+port.name+' schedule in this capture ('+port.first_date+' to '+port.last_date+'). Change the dates or reset filters.';
+ return 'No entries match these filters in the '+port.name+' schedule. Try clearing the ship, dates or favourites filter.';
+}
+
 export function coverageMessage(port,now=new Date().toISOString()){
  if(!port.count){
   if(port.status==='pending')return {kind:'warning',text:'No published call table is available. '+port.message};

@@ -124,6 +124,12 @@ def main():
                 if other:
                     page.locator('#season').select_option(other)
                     expect(page.locator('#call-list .call-card')).to_have_count(0)
+                    expect(page.locator('#result-count')).to_contain_text(f"Sydney in {syd['season']} only")
+                last=max(c['date'] for c in data['calls'] if c['port']=='SYD')
+                page.locator('#reset').click()
+                page.locator('#from').fill(str(date.fromisoformat(last)+timedelta(days=1)))
+                expect(page.locator('#result-count')).to_contain_text('outside the Sydney schedule')
+                expect(page.locator('#result-count')).to_contain_text(last)
                 page.locator('#reset').click()
                 with page.expect_download() as event:page.locator('#export').click()
                 atlantic=Path(event.value.path()).read_text().replace('\n ','')
@@ -139,6 +145,14 @@ def main():
                         expect(page.locator('#call-list .call-card')).to_have_count(0)
                         expect(page.locator('#coverage-message')).to_contain_text('No published call table' if source['status']=='pending' else 'No verified schedule rows')
                         expect(page.locator('#export')).to_be_disabled()
+                        expect(page.locator('#result-count')).to_contain_text('number of calls is unknown')
+                        expect(page.locator('#result-count')).not_to_contain_text('0 ships')
+                        expect(page.locator('#status')).not_to_contain_text('Showing all dates')
+                        page.locator('#tab-calendar').click()
+                        expect(page.locator('#days')).to_contain_text('number of calls is unknown')
+                        page.locator('#tab-calls').click()
+                        page.goto(base+'?port='+code+'&date='+day)
+                        expect(page.locator('#status')).to_contain_text('number of calls is unknown')
                 # Earlier captures retain their original list of ports and years.
                 if data['history']:
                     earlier=data['history'][0]

@@ -20,7 +20,7 @@ Sources are checked independently every day. If one fails, its earlier verified 
 
 [Compare cruise ship pilotage fees](https://coolcode.ca/portwindow/cruise-ship-pilotage-fees/)
 
-The results count shows how many entries can be exported. The calendar button stays disabled when none have a complete interval. Season labels use the local date at the port, including on the last sailing day.
+The schedule and daily calendar distinguish a missing source (call count unknown), dates outside that port’s captured schedule and a search with no matches. The results count shows how many entries can be exported. The calendar button stays disabled when none have a complete interval. Season labels use the local date at the port, including on the last sailing day.
 
 ## Comparing a day
 

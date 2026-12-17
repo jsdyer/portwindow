@@ -9,7 +9,7 @@ test('overlap handles simultaneous departure and arrival and excludes missing ti
 test('ICS uses source UTC intervals, escaped text and skips unknown time',()=>{const result=calendar([{...call,ship:'Ship; name,\nnext'}, {...call,arrival:null}],[{code:'VAN',name:'Vancouver',timezone:'America/Vancouver',url:'https://claalaska.com/source.pdf'}],'2026-11-25T00:00:00Z','2026-11-25T01:00:00Z');assert.equal(result.count,1);assert.equal(result.skipped,1);assert.match(result.text,/DTSTART:20270701T140000Z/);assert.match(result.text,/Ship\\; name\\,\\nnext/);assert.ok(result.text.endsWith('\r\n'));for(const line of result.text.split('\r\n'))assert.ok(new TextEncoder().encode(line).length<=75);});
 test('favourites import is bounded and validates identities',()=>{assert.equal(validateFavourites([call.id,call.id]).size,1);assert.throws(()=>validateFavourites(['<script>']));});
 
-import {upgradeCapture,coverageMessage} from '../web/model.mjs';
+import {upgradeCapture,coverageMessage,emptySchedule} from '../web/model.mjs';
 test('port years cannot be mixed by the year filter',()=>{const old={...call,date:'2026-07-01',port:'SYD'};assert.equal(selectCalls([call,old],{season:'2026'})[0].port,'SYD');assert.equal(selectCalls([call,old],{port:'SYD',season:'2027'}).length,0);});
 test('prior, upcoming, pending and retained sources have explicit meanings',()=>{
  const base={season:2026,count:90,status:'ok',message:'',last_date:'2026-11-03'};
@@ -44,4 +44,18 @@ test('export availability matches actual calendar entries',()=>{
  const rows=[call,{...call,arrival:null},{...call,departure_at:null},{...call,departure_at:call.arrival_at}];
  assert.equal(rows.filter(exportable).length,1);
  assert.equal(calendar(rows,[{code:call.port}],call.arrival_at).count,1);
+});
+
+test('missing schedules, out-of-scope dates and empty searches have different answers',()=>{
+ const source={name:'Sydney',count:2,season:2026,first_date:'2026-04-01',last_date:'2026-09-30'};
+ for(const status of ['unavailable','pending']){
+  const message=emptySchedule({...source,count:0,status},{season:'2027'});
+  assert.match(message,/number of calls is unknown/);
+  assert.doesNotMatch(message,/0 ships|No entries match/);
+ }
+ assert.match(emptySchedule(source,{season:'2027'}),/Sydney in 2026 only/);
+ for(const dates of [{from:'2026-10-01'},{to:'2026-03-31'}])
+  assert.match(emptySchedule(source,dates),/2026-04-01 to 2026-09-30/);
+ for(const dates of [{from:'2026-09-30'},{to:'2026-04-01'},{}])
+  assert.match(emptySchedule(source,dates),/No entries match these filters/);
 });

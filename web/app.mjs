@@ -1,5 +1,5 @@
 import {ports as pilotagePorts} from './pilotage.mjs';
-import {duration,minutes,dateOnly,selectCalls,bufferWindow,clock,dayStats,exportable,calendar,validateFavourites,upgradeCapture,coverageMessage} from './model.mjs';
+import {duration,minutes,dateOnly,selectCalls,bufferWindow,clock,dayStats,exportable,calendar,validateFavourites,upgradeCapture,coverageMessage,emptySchedule} from './model.mjs';
 const $=id=>document.getElementById(id),KEY='coolcode:portwindow:favourites';
 let previewDays=new Map();
 let data,current,favourites=new Set(),limit=60,selected=[],loading=false;
@@ -17,17 +17,16 @@ function buffers(){const a=$('after').value,b=$('before').value;if(!a||!b)throw 
 function render(){
  if(!data||loading)return;
  try{
-  coverage();$('status').textContent='';selected=selectCalls(data.calls,filters());const [after,before]=buffers();bufferWindow({arrival:'00:00',departure:'24:00'},after,before);
-  $('result-count').textContent=selected.length+' matching schedule entries · '+new Set(selected.map(c=>c.ship)).size+' ships · '+new Set(selected.map(c=>c.date)).size+' dates';
+  const published=coverage(),filter=filters();
+  $('status').textContent='';selected=selectCalls(data.calls,filter);const [after,before]=buffers();bufferWindow({arrival:'00:00',departure:'24:00'},after,before);
   const ready=selected.filter(exportable).length;
   $('export').disabled=!ready;
   if(selected.length){
    const omitted=selected.length-ready;
+   $('result-count').textContent=selected.length+' matching schedule entries · '+new Set(selected.map(c=>c.ship)).size+' ships · '+new Set(selected.map(c=>c.date)).size+' dates';
    $('result-count').textContent+=' · '+ready+' available for calendar export'+(omitted?' ('+omitted+' without complete times)':'');
-  }else if(port($('port').value).count){
-   $('result-count').textContent+='. Try clearing the ship, dates or favourites filter.';
   }else{
-   $('result-count').textContent+='. No verified schedule here. Check the official port link above.';
+   $('result-count').textContent=emptySchedule(published,filter);
   }
   const fragment=document.createDocumentFragment();
   for(const c of selected.slice(0,limit)){
@@ -84,10 +83,12 @@ function renderDays(){
  $('preview-date').replaceChildren(options);
  $('preview-date').value=grouped.has(previous)?previous:busiest;
  drawTimeline();
- $('days').replaceChildren(fragment);if(!grouped.size)$('days').append(node('p','No dates match the current filters.'));
+ $('days').replaceChildren(fragment);if(!grouped.size)$('days').append(node('p',$('result-count').textContent));
 }
 function coverage(){
- const p=port($('port').value);if(!p)return;const dates=data.calls.filter(c=>c.port===p.code).map(c=>c.date).sort();const note=coverageMessage({...p,last_date:dates.at(-1)});
+ const p=port($('port').value);if(!p)return;const dates=data.calls.filter(c=>c.port===p.code).map(c=>c.date).sort();
+ const published={...p,first_date:dates[0],last_date:dates.at(-1)};
+ const note=coverageMessage(published);
  $('coverage-title').textContent=p.name+' · '+(p.season?p.season+' published schedule':'schedule availability');$('coverage-message').textContent=note.text;$('coverage').className='coverage '+note.kind;
  $('coverage-dates').textContent=(p.checked_at?'Schedule last successfully checked '+when(p.checked_at)+'. ':p.availability_checked_at?'Availability page checked '+when(p.availability_checked_at)+'. ':'')+'Latest attempt '+when(p.attempted_at)+'.'+(dates.length?' Coverage: '+dates[0]+' to '+dates.at(-1)+'.':'');
  $('coverage-source').href=p.url;
@@ -104,6 +105,7 @@ function coverage(){
   link.textContent='See observed vessels in '+p.name+' on Harbour Now';
   link.href='https://coolcode.ca/harbournow/?'+new URLSearchParams({harbour});
  }
+ return published;
 }
 function details(){
  const failures=data.ports.filter(p=>['retained','unavailable'].includes(p.status)).length,pending=data.ports.filter(p=>p.status==='pending').length;
@@ -112,7 +114,7 @@ function details(){
  $('stale').textContent=(data===current?'At least one available port schedule was last checked more than three days ago.':'You are viewing a historical capture.')+' Confirm plans in the official source and with your operator.';
  if(data!==current)$('stale').hidden=false;
  const fragment=document.createDocumentFragment();
- for(const p of data.ports){const row=node('div'),link=node('a',p.name+' official schedule ↗');link.href=p.url;link.target='_blank';link.rel='noopener';row.append(link,node('span',(p.season?p.season+' · ':'')+p.count+' entries · '+p.status+' · '+(p.edition?'source edition '+p.edition:'edition date not supplied'),'small'));fragment.append(row);}
+ for(const p of data.ports){const row=node('div'),link=node('a',p.name+' official schedule ↗');link.href=p.url;link.target='_blank';link.rel='noopener';row.append(link,node('span',(p.season?p.season+' · ':'')+(p.count?p.count+' entries':'Call count unknown')+' · '+p.status+' · '+(p.edition?'source edition '+p.edition:'edition date not supplied'),'small'));fragment.append(row);}
  $('source-links').replaceChildren(fragment);
  $('history-note').textContent='Observation began '+when(data.baseline_at)+'. Showing up to '+data.changes.length+' retained differences. Historical captures retain their original coverage. Date or ship-name changes may appear as a removal and an addition.';
  const changes=document.createDocumentFragment();
@@ -125,7 +127,7 @@ function selectCapture(value){
  data=upgradeCapture(value);const previous=$('port').value || new URLSearchParams(location.search).get('port');const fragment=document.createDocumentFragment();for(const p of data.ports){const option=node('option',p.name+' · '+p.region+(p.season?' · '+p.season:' · '+p.status));option.value=p.code;fragment.append(option);}$('port').replaceChildren(fragment);if(data.ports.some(p=>p.code===previous))$('port').value=previous;
  $('port').disabled=false;$('load').disabled=false;const years=document.createDocumentFragment(),all=node('option','All published years');all.value='';years.append(all);for(const year of data.seasons){const option=node('option',String(year));option.value=String(year);years.append(option);}$('season').replaceChildren(years);details();reset();
 }
-function reset(){$('preview-date').value='';$('season').value=String(port($('port').value)?.season||'');$('ship').value='';$('from').value='';$('to').value='';$('favourites-only').checked=false;limit=60;render();say('Showing all dates in this capture.');}
+function reset(){$('preview-date').value='';$('season').value=String(port($('port').value)?.season||'');$('ship').value='';$('from').value='';$('to').value='';$('favourites-only').checked=false;limit=60;render();if(selected.length)say('Showing all dates in this capture.');}
 async function fetchCapture(path){const r=await fetch(path,{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);return upgradeCapture(await r.json());}
 for(const id of ['season','ship','from','to','favourites-only','after','before'])$(id).addEventListener('input',()=>{limit=60;render();});
 $('port').addEventListener('input',()=>{
@@ -147,7 +149,7 @@ async function init(){try{current=await fetchCapture('./data/index.json');data=c
   if(dateOnly(date)){
    $('from').value=date;$('to').value=date;render();
    if(!$('timeline').hidden && location.hash==='#timeline')$('timeline').scrollIntoView();
-   if(!selected.length)say('No published calls for that date in the latest schedule. Check port coverage or reset filters.');
+   if(!selected.length)say($('result-count').textContent);
   }else say('The linked date is invalid. Showing all dates for this port.');
  }
  }catch(error){$('freshness').textContent='Schedule capture unavailable. Open the official source links above.';for(const id of ['export','load','capture'])$(id).disabled=true;}}
