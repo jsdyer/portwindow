@@ -1,18 +1,18 @@
 {
-  "checked_at": "2026-12-13T12:48:36Z",
-  "attempted_at": "2026-12-16T20:02:45Z",
+  "checked_at": "2026-12-16T20:02:19Z",
+  "attempted_at": "2026-12-17T05:59:04Z",
   "state": "partial",
-  "failed_count": 4,
-  "pending_count": 1,
+  "failed_count": 1,
+  "pending_count": 2,
   "count": 1484,
   "port_count": 5,
   "configured_port_count": 8,
-  "successful_count": 3,
+  "successful_count": 5,
   "seasons": [
     2026,
     2027
   ],
-  "sha256": "f6fa36c4e878dc093788bef51755e87a4a9cf56188ce0aad334792fec43663f1",
+  "sha256": "845c70932bcf28063637d1d19c46ef09d3542fe6d068f5105e501fff9870ecc6",
   "ports": [
     {
       "code": "VAN",
@@ -44,15 +44,15 @@
       "count": 0,
       "status": "unavailable",
       "checked_at": null,
-      "attempted_at": "2026-12-16T20:02:19Z"
+      "attempted_at": "2026-12-17T05:58:35Z"
     },
     {
       "code": "CHT",
       "season": null,
       "count": 0,
-      "status": "unavailable",
+      "status": "pending",
       "checked_at": null,
-      "attempted_at": "2026-12-16T20:02:19Z"
+      "attempted_at": "2026-12-17T05:58:43Z"
     },
     {
       "code": "SJN",
@@ -60,23 +60,25 @@
       "count": 0,
       "status": "pending",
       "checked_at": null,
-      "attempted_at": "2026-12-16T20:02:19Z"
+      "attempted_at": "2026-12-17T05:58:51Z"
     },
     {
       "code": "SYD",
       "season": 2026,
       "count": 90,
-      "status": "retained",
-      "checked_at": "2026-12-13T12:48:36Z",
-      "attempted_at": "2026-12-16T20:02:33Z"
+      "status": "ok",
+      "checked_at": "2026-12-17T05:59:02Z",
+      "attempted_at": "2026-12-17T05:59:02Z",
+      "targeted_checked_at": "2026-12-17T05:59:02Z"
     },
     {
       "code": "LOU",
       "season": 2026,
       "count": 6,
-      "status": "retained",
-      "checked_at": "2026-12-13T12:48:41Z",
-      "attempted_at": "2026-12-16T20:02:45Z"
+      "status": "ok",
+      "checked_at": "2026-12-17T05:59:04Z",
+      "attempted_at": "2026-12-17T05:59:04Z",
+      "targeted_checked_at": "2026-12-17T05:59:04Z"
     }
   ]
 }

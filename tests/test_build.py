@@ -46,6 +46,14 @@ class BuildTests(unittest.TestCase):
         self.assertIn('./fees.mjs?v=', page)
         self.assertIn('../pilotage.mjs?v=', (dist / route / 'fees.mjs').read_text())
 
+    def test_status_probe_must_match_each_port_even_when_overall_totals_match(self):
+        status=self.root/'web/data/status.json'
+        original=json.loads(status.read_text())
+        original['ports'][0]['count']+=1
+        original['ports'][1]['count']-=1
+        status.write_text(json.dumps(original))
+        with self.assertRaisesRegex(ValueError,'status probe disagree'):build(self.root)
+
     def test_port_exports_keep_coverage_and_only_matching_calls(self):
         build(self.root)
         capture = json.loads((self.root / 'web/data/index.json').read_text())

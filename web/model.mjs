@@ -26,7 +26,11 @@ export function upgradeCapture(value){
  return value;
 }
 export function coverageMessage(port,now=new Date().toISOString()){
- if(!port.count)return {kind:'warning',text:port.status==='pending'?'No published call table is available. '+port.message:'The official source could not be downloaded. No verified schedule rows are available here. '+port.message};
+ if(!port.count){
+  if(port.status==='pending')return {kind:'warning',text:'No published call table is available. '+port.message};
+  const notice=port.previous_notice&&port.availability_checked_at?' The last notice we could verify said “'+port.previous_notice+'”.':'';
+  return {kind:'warning',text:'No verified schedule rows are available here. '+port.message+notice};
+ }
  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{
    timeZone:port.timezone||'UTC',year:'numeric',month:'2-digit',day:'2-digit'
  }).formatToParts(new Date(now)).map(({type,value})=>[type,value]));

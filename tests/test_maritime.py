@@ -24,6 +24,13 @@ class MaritimeTests(unittest.TestCase):
         self.assertEqual((season,edition,len(rows)),(2026,'2026-04-29',90))
         self.assertEqual(rows[0]['date'],'2026-04-09');self.assertEqual(rows[0]['arrival'],'08:00')
         self.assertEqual(max(c['date'] for c in rows),'2026-11-03')
+    def test_one_unreadable_date_cannot_silently_remove_a_sailing(self):
+        source=(ROOT/'tests/fixtures/sydney-2026-text.txt').read_text()
+        damaged=source.replace('April 18, 2026','April 18 2026',1)
+        self.assertNotEqual(source,damaged)
+        with patch('fitz.open',return_value=Document([Page(damaged)])):
+            with self.assertRaisesRegex(ValueError,'Unmatched sailing times'):
+                parse_marine_pdf(b'%PDF-fixture','SYD')
     def test_louisbourg_keeps_actual_year_and_no_invented_edition(self):
         season,edition,rows=pdf_fixture('louisbourg-2026-text.txt','LOU')
         self.assertEqual((season,edition,len(rows)),(2026,None,6))
@@ -105,6 +112,37 @@ class PartialRefreshTests(unittest.TestCase):
         self.assertEqual(syd['targeted_checked_at'],now)
         with self.assertRaisesRegex(ValueError,'configured port'):
             refresh(self.root,limited,now,only=['UNKNOWN'])
+
+    def test_failed_recheck_preserves_only_the_dated_notice_for_the_same_url(self):
+        first,_=self.capture('2026-11-25T12:00:00Z')
+        original=next(p for p in first['ports'] if p['code']=='CHT')
+        def fail(url):
+            raise OSError('unavailable')
+        def attempt(day):
+            refresh(self.root,fail,'2026-11-'+str(day)+'T12:00:00Z',only=['CHT'])
+            data=json.loads((self.root/'web/data/index.json').read_text())
+            return next(p for p in data['ports'] if p['code']=='CHT')
+        for day in (26,27):
+            port=attempt(day)
+            self.assertEqual(port['status'],'unavailable')
+            self.assertIsNone(port['checked_at'])
+            self.assertEqual(port['availability_checked_at'],original['availability_checked_at'])
+            self.assertEqual(port['previous_notice'],original['message'])
+            self.assertNotEqual(port['message'],original['message'])
+        next(p for p in self.config['ports'] if p['code']=='CHT')['url']+='new/'
+        (self.root/'config/ports.json').write_text(json.dumps(self.config))
+        self.assertNotIn('previous_notice',attempt(28))
+
+    def test_same_size_capture_cannot_mix_calls_instants_or_availability(self):
+        data,_=self.capture('2026-11-25T12:00:00Z')
+        for key,value in [('id','a'*20),('arrival_at','2026-01-01T00:00:00Z'),('departure_at',None)]:
+            changed=copy.deepcopy(data)
+            changed['calls'][0][key]=value
+            with self.subTest(field=key), self.assertRaisesRegex(ValueError,'identity or UTC'):
+                validate_public(changed)
+        changed=copy.deepcopy(data)
+        next(p for p in changed['ports'] if p['code']=='CHT')['status']='ok'
+        with self.assertRaisesRegex(ValueError,'availability'):validate_public(changed)
 
     def test_invalid_source_year_is_rejected_before_publication(self):
         data,_=self.capture('2026-11-25T12:00:00Z')

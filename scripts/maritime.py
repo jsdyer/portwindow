@@ -7,6 +7,8 @@ MONTHS={name:i+1 for i,name in enumerate('January February March April May June 
 DATE_LINE=re.compile(r'(?:(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),\s*)?([A-Za-z]+)\s+(\d{1,2}),\s*(20\d{2})')
 TIME=re.compile(r'(?:[01]\d|2[0-3]):[0-5]\d|24:00')
 
+INTERVAL=re.compile(r'(?:\d{4}|TBD|TBA)?\s*[-–—]\s*(?:\d{4}|TBD|TBA)?')
+
 class PendingSchedule(ValueError): pass
 
 class PublicHTML(HTMLParser):
@@ -48,6 +50,10 @@ def parse_marine_pdf(raw,port):
         if not 1<=len(document)<=20:raise ValueError('Unexpected Maritime calendar size')
         for page_index,page in enumerate(document):
             text=page.get_text();texts.append(text);lines=[v.strip() for v in text.splitlines() if v.strip()]
+            # Reconcile time ranges independently of the date parser. A single
+            # damaged date would otherwise drop a ship below the loss threshold.
+            intervals={i for i,line in enumerate(lines)
+                       if INTERVAL.fullmatch(line) and re.search(r'\d|TBD|TBA',line)}
             for i,line in enumerate(lines):
                 match=DATE_LINE.fullmatch(line)
                 if not match:continue
@@ -56,9 +62,11 @@ def parse_marine_pdf(raw,port):
                 if weekday and d.strftime('%A')!=weekday:raise ValueError('Published weekday mismatch')
                 if i+2>=len(lines):raise ValueError('Incomplete published row')
                 ship=lines[i+1].upper();interval=lines[i+2].replace('–','-').replace('—','-')
-                if not re.fullmatch(r'(?:\d{4}|TBD|TBA)?\s*-\s*(?:\d{4}|TBD|TBA)?',interval):raise ValueError('Unrecognized published interval')
+                if not INTERVAL.fullmatch(interval):raise ValueError('Unrecognized published interval')
+                intervals.discard(i+2)
                 start,end=interval.split('-')
                 rows.append({'date':d.isoformat(),'port':port,'ship':ship,'arrival':clock(start),'departure':clock(end),'page':page_index+1})
+            if intervals:raise ValueError('Unmatched sailing times on schedule page '+str(page_index+1))
     full='\n'.join(texts)
     expected='Port of Sydney Cruise Schedule' if port=='SYD' else 'Louisbourg Schedule'
     title=re.search(re.escape(expected)+r'\s+(20\d{2})',full)

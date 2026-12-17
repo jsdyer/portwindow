@@ -68,6 +68,8 @@ For a blocked port, run `python3 scripts/refresh.py --only SYD LOU` on a network
 
 Sources fail independently. On HTTP 429 the collector honours short Retry-After delays before retrying. Longer delays defer that source to the next run. A malformed PDF, access denial, robots restriction, unknown layout or unexpected count drop retains that port's earlier verified rows. Its status becomes retained, its last successful checked_at stays unchanged, and its attempted_at advances. A newly configured failed source is unavailable with zero rows and no successful check. A verified release notice is pending: its availability-check time is recorded separately from a nonexistent schedule check. No valid source and no prior rows means the refresh fails without writing public files.
 
+When a port has posted a release notice and the next request fails, the previous notice and its check date remain visible alongside the new failure. A confirmed notice never supplies a schedule date or a sailing. Each Sydney and Louisbourg PDF page must account for its printed time ranges, even if one date is malformed. The build verifies saved call IDs and calendar timestamps against each port’s local dates, times and timezone. It also matches every port’s published status and counts to the same capture before producing the Harbour Now feeds.
+
 web/data/index.json uses schema 2 with per-port season, status, checked_at, attempted_at, availability_checked_at, source edition and coverage count. Historical schema-1 Pacific captures remain readable. web/data/status.json is a small hashed probe with:
 
 - checked_at: the **oldest successful check among ports with available schedules**, including retained data.

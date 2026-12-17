@@ -18,6 +18,14 @@ test('prior, upcoming, pending and retained sources have explicit meanings',()=>
  assert.match(coverageMessage({...base,status:'retained',message:'HTTP 403'},'2026-11-25T00:00:00Z').text,/original check time/);
  assert.match(coverageMessage({count:0,status:'pending',message:'Coming in January'}).text,/No published call table/);
 });
+test('older release notices never hide a failed lookup',()=>{
+ const p={count:0,status:'unavailable',message:'Official source returned HTTP 415.',previous_notice:'Coming soon'};
+ assert.doesNotMatch(coverageMessage(p).text,/Coming soon/);
+ const note=coverageMessage({...p,availability_checked_at:'2026-12-17T05:00:00Z'});
+ assert.match(note.text,/HTTP 415/);
+ assert.match(note.text,/last notice.*Coming soon/);
+ assert.equal(note.kind,'warning');
+});
 test('legacy Pacific captures keep their original year and check time',()=>{
  const legacy={schema:1,season:2027,checked_at:'2026-11-25T00:00:00Z',calls:[call],changes:[],ports:[{code:'VAN',count:1}],history:[]};
  const upgraded=upgradeCapture(legacy);assert.equal(upgraded.ports[0].season,2027);assert.equal(upgraded.ports[0].checked_at,legacy.checked_at);assert.equal(legacy.schema,1);

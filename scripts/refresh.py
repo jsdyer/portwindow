@@ -162,12 +162,23 @@ def validate_public(value):
         timestamp(p['checked_at']);timestamp(p['attempted_at'])
         if p['count'] and (p['season'] is None or p['checked_at'] is None):raise ValueError('Schedule without verified year/check')
         if p['count']!=sum(c['port']==p['code'] for c in data['calls']):raise ValueError('Port count disagrees with rows')
+        if bool(p['count']) != (p['status'] in ('ok','retained')):
+            raise ValueError('Port availability disagrees with rows')
+        if not p['count'] and (p['checked_at'] is not None or p['season'] is not None):
+            raise ValueError('A missing schedule cannot have a check date or season')
     for c in data['calls']:
         d=date.fromisoformat(c['date'])
         if c['port'] not in ports or d.year!=ports[c['port']]['season'] or not c['ship']:raise ValueError('Call year does not match its own port schedule')
         if c.get('url'):trusted(c['url'])
         for key in ('arrival','departure'):
             if c[key] is not None and not CLOCK.fullmatch(c[key]):raise ValueError('Invalid call time')
+    for port in ports.values():
+        calls=[c for c in data['calls'] if c['port']==port['code']]
+        # Check persisted keys and calendar instants before comparing captures
+        # or shipping the compact schedule feeds used by Harbour Now.
+        for saved,derived in zip(calls,identify(deepcopy(calls),port),strict=True):
+            if any(saved.get(k)!=derived[k] for k in ('id','arrival_at','departure_at')):
+                raise ValueError('Call identity or UTC time disagrees with local schedule')
     expected=sorted({p['season'] for p in ports.values() if p['count']})
     if data['seasons']!=expected:raise ValueError('Season list disagrees with verified port coverage')
     if data['checked_at']!=min(p['checked_at'] for p in ports.values() if p['count']):raise ValueError('Overall check must be the oldest available schedule check')
@@ -190,6 +201,27 @@ def identify(rows,entry):
 
 def schedule_signature(ports):
     return [{k:p.get(k) for k in ('code','name','season','url','edition','sha256','count')} for p in ports]
+
+def capture_status(capture,payload):
+    """Summarize the same bytes that supply the per-port cruise boards."""
+    ports=capture['ports']
+    failed=sum(p['status'] in ('unavailable','retained') for p in ports)
+    pending=sum(p['status']=='pending' for p in ports)
+    fields=('code','season','count','status','checked_at','attempted_at','targeted_checked_at')
+    return {
+        'checked_at':capture['checked_at'],
+        'attempted_at':capture['attempted_at'],
+        'state':'partial' if failed or pending else 'ok',
+        'failed_count':failed,
+        'pending_count':pending,
+        'count':len(capture['calls']),
+        'port_count':sum(p['count']>0 for p in ports),
+        'configured_port_count':len(ports),
+        'successful_count':sum(p['status']=='ok' for p in ports),
+        'seasons':capture['seasons'],
+        'sha256':hashlib.sha256(payload).hexdigest(),
+        'ports':[{k:p[k] for k in fields if k in p} for p in ports]
+    }
 
 def refresh(root=ROOT,fetch=read_url,now=None,only=None):
     config=json.loads((root/'config/ports.json').read_text())
@@ -255,6 +287,13 @@ def refresh(root=ROOT,fetch=read_url,now=None,only=None):
                 if pending:p['availability_checked_at']=checked
             else:
                 p=base|{'url':url,'season':None,'edition':None,'sha256':None,'count':0,'status':'pending' if pending else 'unavailable','checked_at':None,'attempted_at':checked,'availability_checked_at':checked if pending else None,'message':message}
+                # A later HTTP failure is not evidence that a publication
+                # notice has changed or that a schedule has become available.
+                if not pending and prior and prior.get('url')==url and prior.get('availability_checked_at'):
+                    notice=prior['message'] if prior['status']=='pending' else prior.get('previous_notice')
+                    if notice:
+                        p['availability_checked_at']=prior['availability_checked_at']
+                        p['previous_notice']=notice
             print(code+': '+p['status']+' — '+message)
         ports.append(p);calls.extend(rows)
     if not calls:raise ValueError('No valid schedule is available; existing published files preserved')
@@ -272,9 +311,9 @@ def refresh(root=ROOT,fetch=read_url,now=None,only=None):
     capture={'schema':2,'seasons':seasons,'checked_at':checked,'attempted_at':attempted,'baseline_at':old['baseline_at'] if old else attempted,'ports':ports,'calls':calls,'changes':changes[:100],'history':history[:config['history_limit']]}
     validate_public(capture)
     payload=(json.dumps(capture,ensure_ascii=False,separators=(',',':'))+'\n').encode()
-    failed=sum(p['status'] in ('unavailable','retained') for p in ports)
-    pending=sum(p['status']=='pending' for p in ports)
-    status={'checked_at':checked,'attempted_at':attempted,'state':'partial' if failed or pending else 'ok','failed_count':failed,'pending_count':pending,'count':len(calls),'port_count':sum(p['count']>0 for p in ports),'configured_port_count':len(ports),'successful_count':sum(p['status']=='ok' for p in ports),'seasons':seasons,'sha256':hashlib.sha256(payload).hexdigest(),'ports':[{k:p[k] for k in ('code','season','count','status','checked_at','attempted_at','targeted_checked_at') if k in p} for p in ports]}
+    status=capture_status(capture,payload)
+    failed=status['failed_count']
+    pending=status['pending_count']
     path.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=path.parent) as directory:
         staged=Path(directory);(staged/'index.json').write_bytes(payload);(staged/'status.json').write_text(json.dumps(status,indent=2)+'\n')

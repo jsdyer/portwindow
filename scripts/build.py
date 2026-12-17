@@ -10,7 +10,7 @@ import tempfile
 from urllib.parse import urlsplit
 
 from search_metadata import add_search_metadata
-from refresh import validate_public
+from refresh import capture_status, validate_public
 
 ROOT = Path(__file__).resolve().parents[1]
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -93,7 +93,7 @@ def build(root=ROOT):
     raw = (root / 'web/data/index.json').read_bytes()
     capture = validate_public(json.loads(raw))
     status = json.loads((root / 'web/data/status.json').read_text())
-    if status['sha256'] != hashlib.sha256(raw).hexdigest() or status['checked_at'] != capture['checked_at'] or status['count'] != len(capture['calls']):
+    if status != capture_status(capture, raw):
         raise ValueError('Schedule capture and status probe disagree')
     output = root / "dist"
     if output.is_symlink():
