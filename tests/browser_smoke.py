@@ -83,15 +83,20 @@ def main():
                 page.locator('#port').select_option(sample['port']);page.locator('#ship').fill(sample['ship'])
                 page.locator('#from').fill(sample['date']);page.locator('#to').fill(sample['date'])
                 expect(page.locator('#call-list .call-card')).to_have_count(1)
+                expect(page.locator('#result-count')).to_contain_text('1 matching schedule entry · 1 ship · 1 date ·')
+                expect(page.locator('#days .day-number')).to_have_text('1 entry')
                 page.locator('.star').click();page.locator('#save').click()
-                expect(page.locator('#status')).to_contain_text('Saved 1 favourites')
+                expect(page.locator('#status')).to_have_text('Saved 1 favourite on this device.')
                 page.reload();expect(page.locator('#freshness')).to_contain_text(str(len(data['calls'])))
-                page.locator('#load').click();page.locator('#favourites-only').check()
+                page.locator('#load').click()
+                expect(page.locator('#status')).to_have_text('Loaded 1 favourite.')
+                page.locator('#favourites-only').check()
                 expect(page.locator('#call-list .call-card')).to_have_count(1)
                 page.locator('.planner summary').click();page.locator('#after').fill('720');page.locator('#before').fill('720')
                 expect(page.locator('.estimate')).to_contain_text('No usable time')
                 page.locator('#after').fill('60');page.locator('#before').fill('90')
                 with page.expect_download() as event:page.locator('#export').click()
+                expect(page.locator('#status')).to_contain_text('Exported 1 published interval. 0 incomplete intervals skipped.')
                 calendar=Path(event.value.path()).read_text().replace('\n ','')
                 assert 'BEGIN:VEVENT' in calendar and 'DTSTART:' in calendar and 'Not an all-aboard' in calendar
                 assert 'UID:'+sample['id']+'@portwindow.coolcode.ca' in calendar
@@ -120,6 +125,8 @@ def main():
                 expect(page.locator('#season')).to_have_value(str(syd['season']))
                 expect(page.locator('#coverage-title')).to_contain_text(str(syd['season']))
                 assert page.locator('#call-list .call-card').count()==min(60,syd['count'])
+                if syd['count']>1:
+                    expect(page.locator('#result-count')).to_contain_text(f"{syd['count']} matching schedule entries ·")
                 other=next((str(y) for y in data['seasons'] if y!=syd['season']),None)
                 if other:
                     page.locator('#season').select_option(other)
