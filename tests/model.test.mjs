@@ -59,3 +59,18 @@ test('missing schedules, out-of-scope dates and empty searches have different an
  for(const dates of [{from:'2026-09-30'},{to:'2026-04-01'},{}])
   assert.match(emptySchedule(source,dates),/No entries match these filters/);
 });
+
+import {awaitingSchedule,checkLabel} from '../web/model.mjs';
+test('a release notice keeps earlier rows separate from a failed check',()=>{
+ const p={status:'retained',season:2026,count:2,message:'Coming soon',check_outcome:'pending'};
+ assert.ok(awaitingSchedule(p));
+ assert.equal(checkLabel(p),'Awaiting publication');
+ assert.match(coverageMessage(p).text,/release notice/);
+ assert.doesNotMatch(coverageMessage(p).text,/failed/);
+ for(const outcome of ['policy','download','validation']){
+  const unavailable={...p,check_outcome:outcome,message:'Unavailable'};
+  assert.equal(awaitingSchedule(unavailable),false);
+  assert.match(coverageMessage(unavailable).text,/failed/);
+  assert.doesNotMatch(checkLabel(unavailable),/Awaiting/);
+ }
+});

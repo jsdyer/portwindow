@@ -80,6 +80,9 @@ def write_port_feeds(stage, capture):
         fields = ('code', 'name', 'timezone', 'season', 'status', 'checked_at', 'attempted_at',
                   'availability_checked_at', 'url', 'count')
         summary = {key: port.get(key) for key in fields}
+        for key in ('check_outcome', 'message', 'previous_notice'):
+            if port.get(key):
+                summary[key] = port[key]
         summary['calls'] = [
             {key: call.get(key) for key in ('date', 'ship', 'arrival', 'departure', 'departure_at')}
             for call in capture['calls'] if call['port'] == code

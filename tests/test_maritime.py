@@ -93,6 +93,47 @@ class PartialRefreshTests(unittest.TestCase):
         self.assertEqual(ports['VAN']['checked_at'],'2026-11-26T12:00:00Z')
         self.assertEqual(status['checked_at'],'2026-11-25T12:00:00Z');self.assertEqual(status['failed_count'],1)
         self.assertEqual(first['calls'],second['calls'])
+        self.assertEqual(ports['SYD']['check_outcome'],'validation')
+
+    def test_rules_denial_is_distinct_from_schedule_download_failure(self):
+        from urllib.error import HTTPError
+        self.capture('2026-11-25T12:00:00Z')
+        for stop, reason in [(True,'policy'),(False,'download')]:
+            requests=[]
+            def blocked(url):
+                requests.append(url)
+                if not stop and url.endswith('/robots.txt'):
+                    return self.fetch(url)
+                raise HTTPError(url,403,'Forbidden',{},None)
+            status=refresh(self.root,blocked,'2026-11-26T12:00:00Z',only=['CHT'])
+            port=next(p for p in status['ports'] if p['code']=='CHT')
+            self.assertEqual((port['check_outcome'],port['status']),(reason,'unavailable'))
+            self.assertEqual(len(requests),1 if stop else 2)
+            self.assertEqual((status['failed_count'],status['pending_count']),(1,0))
+            saved=json.loads((self.root/'web/data/index.json').read_text())
+            entry=next(p for p in saved['ports'] if p['code']=='CHT')
+            self.assertIn('HTTP 403',entry['message'])
+            self.assertEqual('not requested' in entry['message'],stop)
+            self.assertIn('coming soon',entry['previous_notice'])
+
+    def test_publication_notice_with_earlier_rows_is_pending_not_a_download_failure(self):
+        self.capture('2026-11-25T12:00:00Z')
+        html=(ROOT/'tests/fixtures/halifax-table-excerpt.html').read_bytes()
+        refresh(self.root,lambda u:self.fetch(u) if u.endswith('/robots.txt') else html,
+                '2026-11-26T12:00:00Z',only=['CHT'])
+        status=refresh(self.root,self.fetch,'2026-11-27T12:00:00Z',only=['CHT'])
+        item=next(p for p in status['ports'] if p['code']=='CHT')
+        self.assertEqual((item['count'],item['status'],item['check_outcome']),(3,'retained','pending'))
+        self.assertEqual(item['checked_at'],'2026-11-26T12:00:00Z')
+        self.assertEqual((status['failed_count'],status['pending_count']),(0,1))
+        blocked=lambda url: (_ for _ in ()).throw(OSError())
+        refresh(self.root,blocked,'2026-11-28T12:00:00Z',only=['CHT'])
+        data=json.loads((self.root/'web/data/index.json').read_text())
+        port=next(p for p in data['ports'] if p['code']=='CHT')
+        self.assertEqual(port['availability_checked_at'],'2026-11-27T12:00:00Z')
+        self.assertIn('coming soon',port['previous_notice'])
+        self.assertEqual((port['check_outcome'],port['count']),('policy',3))
+
     def test_targeted_retry_preserves_other_dates_and_survives_later_failure(self):
         old,_=self.capture('2026-11-25T12:00:00Z')
         now='2026-11-26T12:00:00Z'

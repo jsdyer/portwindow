@@ -151,6 +151,11 @@ def main():
                     if not source['count']:
                         expect(page.locator('#call-list .call-card')).to_have_count(0)
                         expect(page.locator('#coverage-message')).to_contain_text('No published call table' if source['status']=='pending' else 'No verified schedule rows')
+                        if source.get('check_outcome') == 'policy':
+                            expect(page.locator('#coverage-message')).to_contain_text('access')
+                            expect(page.locator('#source-links')).to_contain_text('Automated access unavailable')
+                        if source['status'] == 'pending':
+                            expect(page.locator('#source-links')).to_contain_text('Awaiting publication')
                         expect(page.locator('#export')).to_be_disabled()
                         expect(page.locator('#result-count')).to_contain_text('number of calls is unknown')
                         expect(page.locator('#result-count')).not_to_contain_text('0 ships')

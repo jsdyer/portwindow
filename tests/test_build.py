@@ -60,6 +60,8 @@ class BuildTests(unittest.TestCase):
         for port in capture['ports']:
             feed = json.loads((self.root / 'dist/data/ports' / (port['code'] + '.json')).read_text())
             self.assertEqual(feed['status'], port['status'])
+            for key in ('check_outcome','previous_notice','message'):
+                self.assertEqual(feed.get(key),port.get(key) or None)
             self.assertEqual(feed['checked_at'], port['checked_at'])
             expected = [(c['ship'], c['date'], c.get('departure_at')) for c in capture['calls'] if c['port'] == port['code']]
             self.assertEqual([(c['ship'], c['date'], c['departure_at']) for c in feed['calls']], expected)

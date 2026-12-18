@@ -5,7 +5,7 @@
 <!-- coolcode:guide -->
 Choose a port and its published schedule year, search any vessel in that source, and filter dates. Pacific coverage includes Vancouver, Victoria and Juneau. Maritime coverage includes Halifax, Charlottetown, Saint John, Sydney and Louisbourg, with an explicit availability notice when an official schedule cannot yet be downloaded.
 
-For Halifax or Vancouver, open Harbour Now from the port coverage panel to compare the published calls with separately timestamped vessel observations.
+Choose Halifax and check the source panel before planning a visit. An automated access problem leaves the number of calls unknown. Compare Charlottetown or Saint John, where a release notice can explain why a schedule is missing. For Halifax or Vancouver, open Harbour Now to check vessel observations separately.
 
 Compare cruise ship pilotage fees for the same ship in Halifax, Saint John, Sydney and Charlottetown. Try one trip or both directions, then pick a bar to see which charge applies. The June 2026 examples exclude extras and cannot establish a particular operator’s bill.
 
@@ -56,7 +56,7 @@ These are observations from the November 25, 2026 integration check, not fixed f
 | Sydney | [Port of Sydney](https://www.sydneyport.ca/cruiseschedule) | 90 entries, April 9–November 3, 2026; tentative April 29 edition |
 | Louisbourg | [Port of Sydney / Louisbourg](https://www.sydneyport.ca/cruiseschedule) | Six entries, September 9–October 15, 2026; no edition date printed |
 
-The Halifax browser attempt also failed; indexed search excerpts were incomplete and were not used to fabricate a full snapshot. Charlottetown's vendor retail hours are not vessel arrival/departure times and are not ingested. No current reliable official call schedule was found for Digby or Summerside; Pictou's reviewed page still described 2025, so those ports are not represented as current coverage.
+On December 18, 2026 both official Halifax hosts returned HTTP 403 for `robots.txt`. The collector stopped there. This result cannot establish whether the schedule itself is available. The Halifax browser attempt also failed. Earlier indexed search excerpts were incomplete and were not used to fabricate a full snapshot. Charlottetown's vendor retail hours are not vessel arrival/departure times and are not ingested. No current reliable official call schedule was found for Digby or Summerside; Pictou's reviewed page still described 2025, so those ports are not represented as current coverage.
 
 Each source organization owns its original publication. Port Window normalizes factual dates/times with attribution and links, does not mirror PDFs, and does not claim endorsement or a blanket open-data licence. Source access uses ordinary public requests and respects robots.txt. It does not bypass authentication or challenges.
 
@@ -76,6 +76,8 @@ web/data/index.json uses schema 2 with per-port season, status, checked_at, atte
 - attempted_at: the latest collector attempt; this is not a data-freshness timestamp.
 - state: ok only when every configured source has a successfully checked schedule; otherwise partial.
 - successful_count, failed_count and pending_count, plus per-port status and real check times.
+
+For checks without a new table, `check_outcome` distinguishes an explicit release notice (`pending`), access policy (`policy`), transport (`download`) and rejected data (`validation`). The row state stays `retained` if a prior season exists. A new release notice counts only as pending, even when that earlier season is shown. A later failure keeps any last verified notice separately with its date. Summary files for Harbour Now carry these optional fields. Legacy captures remain readable. To retry the three Maritime HTML sources, run `python3 scripts/refresh.py --only HAL CHT SJN`. Inspect the individual results. An unavailable rules file stops the collector before it requests the schedule.
 - count, port_count, configured_port_count and the actual published seasons.
 
 Thus a blocked source cannot silently receive a fresh check date. If all sources fail but old rows exist, the public availability report can update while the schedule check remains old. The homepage/watchdog uses checked_at, never attempted_at. The app warns when an available schedule is older than 72 hours.

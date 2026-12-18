@@ -1,5 +1,5 @@
 import {ports as pilotagePorts} from './pilotage.mjs';
-import {duration,minutes,dateOnly,selectCalls,bufferWindow,clock,dayStats,exportable,calendar,validateFavourites,upgradeCapture,coverageMessage,emptySchedule} from './model.mjs';
+import {duration,minutes,dateOnly,selectCalls,bufferWindow,clock,dayStats,exportable,calendar,validateFavourites,upgradeCapture,coverageMessage,emptySchedule,awaitingSchedule,checkLabel} from './model.mjs';
 const $=id=>document.getElementById(id),KEY='coolcode:portwindow:favourites';
 let previewDays=new Map();
 let data,current,favourites=new Set(),limit=60,selected=[],loading=false;
@@ -113,13 +113,13 @@ function coverage(){
  return published;
 }
 function details(){
- const failures=data.ports.filter(p=>['retained','unavailable'].includes(p.status)).length,pending=data.ports.filter(p=>p.status==='pending').length;
+ const pending=data.ports.filter(awaitingSchedule).length,failures=data.ports.filter(p=>p.status!=='ok').length-pending;
  $('freshness').textContent=countLabel(data.calls.length,'entry','entries')+' · '+data.seasons.join(' & ')+' published years · '+data.ports.filter(p=>p.count).length+'/'+data.ports.length+' ports with rows · '+countLabel(failures,'source failure')+' · '+pending+' awaiting schedules';
  $('stale').hidden=Date.now()-Date.parse(data.checked_at)<72*3600000;
  $('stale').textContent=(data===current?'At least one available port schedule was last checked more than three days ago.':'You are viewing a historical capture.')+' Confirm plans in the official source and with your operator.';
  if(data!==current)$('stale').hidden=false;
  const fragment=document.createDocumentFragment();
- for(const p of data.ports){const row=node('div'),link=node('a',p.name+' official schedule ↗');link.href=p.url;link.target='_blank';link.rel='noopener';row.append(link,node('span',(p.season?p.season+' · ':'')+(p.count?countLabel(p.count,'entry','entries'):'Call count unknown')+' · '+p.status+' · '+(p.edition?'source edition '+p.edition:'edition date not supplied'),'small'));fragment.append(row);}
+ for(const p of data.ports){const row=node('div'),link=node('a',p.name+' official schedule ↗');link.href=p.url;link.target='_blank';link.rel='noopener';row.append(link,node('span',(p.season?p.season+' · ':'')+(p.count?countLabel(p.count,'entry','entries'):'Call count unknown')+' · '+checkLabel(p)+(p.status==='retained'?' · earlier rows shown':'')+(p.edition?' · source edition '+p.edition:''),'small'));fragment.append(row);}
  $('source-links').replaceChildren(fragment);
  $('history-note').textContent='Observation began '+when(data.baseline_at)+'. Showing up to '+data.changes.length+' retained differences. Historical captures retain their original coverage. Date or ship-name changes may appear as a removal and an addition.';
  const changes=document.createDocumentFragment();
@@ -129,7 +129,7 @@ function details(){
  }$('change-list').replaceChildren(changes);if(!data.changes.length)$('change-list').append(node('p','This is the first capture, or no changes have been observed since it.','empty'));
 }
 function selectCapture(value){
- data=upgradeCapture(value);const previous=$('port').value || new URLSearchParams(location.search).get('port');const fragment=document.createDocumentFragment();for(const p of data.ports){const option=node('option',p.name+' · '+p.region+(p.season?' · '+p.season:' · '+p.status));option.value=p.code;fragment.append(option);}$('port').replaceChildren(fragment);if(data.ports.some(p=>p.code===previous))$('port').value=previous;
+ data=upgradeCapture(value);const previous=$('port').value || new URLSearchParams(location.search).get('port');const fragment=document.createDocumentFragment();for(const p of data.ports){const option=node('option',p.name+' · '+p.region+(p.season?' · '+p.season:' · '+checkLabel(p)));option.value=p.code;fragment.append(option);}$('port').replaceChildren(fragment);if(data.ports.some(p=>p.code===previous))$('port').value=previous;
  $('port').disabled=false;$('load').disabled=false;const years=document.createDocumentFragment(),all=node('option','All published years');all.value='';years.append(all);for(const year of data.seasons){const option=node('option',String(year));option.value=String(year);years.append(option);}$('season').replaceChildren(years);details();reset();
 }
 function reset(){$('preview-date').value='';$('season').value=String(port($('port').value)?.season||'');$('ship').value='';$('from').value='';$('to').value='';$('favourites-only').checked=false;limit=60;render();if(selected.length)say('Showing all dates in this capture.');}

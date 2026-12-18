@@ -39,6 +39,16 @@ export function emptySchedule(port,{season,from,to}={}){
  return 'No entries match these filters in the '+port.name+' schedule. Try clearing the ship, dates or favourites filter.';
 }
 
+export function awaitingSchedule(port){
+ return port.status==='pending'||port.check_outcome==='pending';
+}
+
+export function checkLabel(port){
+ if(awaitingSchedule(port))return 'Awaiting publication';
+ if(port.status==='ok')return 'Schedule verified';
+ return ({policy:'Automated access unavailable',download:'Download failed',validation:'Schedule failed validation'})[port.check_outcome] || 'Check failed';
+}
+
 export function coverageMessage(port,now=new Date().toISOString()){
  if(!port.count){
   if(port.status==='pending')return {kind:'warning',text:'No published call table is available. '+port.message};
@@ -52,6 +62,11 @@ export function coverageMessage(port,now=new Date().toISOString()){
  const end=port.last_date;
  const historical=end?end<today:port.season<Number(parts.year);
  const seasonText=historical?'All published '+port.season+' dates have passed. This is a prior sailing season, not an upcoming schedule.':port.season>Number(parts.year)?'Upcoming '+port.season+' published season.':port.season+' published season.';
- const retained=port.status==='retained'?' Latest refresh failed. Previously verified rows and their original check time are retained. '+port.message:'';
+ let retained='';
+ if(port.status==='retained'){
+  retained=awaitingSchedule(port)?' The port posted a release notice.':' Latest refresh failed.';
+  retained+=' Previously verified rows and their original check time are retained. '+port.message;
+  if(port.previous_notice&&port.availability_checked_at)retained+=' The last notice we could verify on '+port.availability_checked_at.slice(0,10)+' UTC said “'+port.previous_notice+'”.';
+ }
  return {kind:historical||retained?'warning':'coverage-ok',text:seasonText+(port.targeted_checked_at ? " The most recent successful schedule check was a separate port retry." : "")+retained};
 }

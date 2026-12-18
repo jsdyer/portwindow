@@ -25,6 +25,10 @@ MONTHS={name:i+1 for i,name in enumerate('January February March April May June 
 CLOCK=re.compile(r'(?:[01]\d|2[0-3]):[0-5]\d|24:00')
 EDITION=re.compile(r'(\d{2}:\d{2})\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),\s+([A-Za-z]+)\s+(\d{2}),\s+(\d{4})')
 
+class PolicyUnavailable(ValueError):
+    """A missing access decision tells us nothing about schedule publication."""
+
+
 class Links(HTMLParser):
     def __init__(self): super().__init__();self.urls=[]
     def handle_starttag(self,tag,attrs):
@@ -160,6 +164,14 @@ def validate_public(value):
         ZoneInfo(p['timezone']);trusted(p['url'])
         if p['status'] not in ('ok','pending','unavailable','retained'):raise ValueError('Unknown source status')
         timestamp(p['checked_at']);timestamp(p['attempted_at'])
+        if 'check_outcome' in p:
+            valid = {'ok': (), 'pending': ('pending',),
+                     'unavailable': ('policy', 'download', 'validation'),
+                     'retained': ('pending', 'policy', 'download', 'validation')}
+            if p['check_outcome'] not in valid[p['status']]:
+                raise ValueError('Port check outcome disagrees with availability')
+            if p['check_outcome'] == 'pending' and p.get('availability_checked_at') != p['attempted_at']:
+                raise ValueError('Pending notice lacks a current check')
         if p['count'] and (p['season'] is None or p['checked_at'] is None):raise ValueError('Schedule without verified year/check')
         if p['count']!=sum(c['port']==p['code'] for c in data['calls']):raise ValueError('Port count disagrees with rows')
         if bool(p['count']) != (p['status'] in ('ok','retained')):
@@ -205,9 +217,9 @@ def schedule_signature(ports):
 def capture_status(capture,payload):
     """Summarize the same bytes that supply the per-port cruise boards."""
     ports=capture['ports']
-    failed=sum(p['status'] in ('unavailable','retained') for p in ports)
-    pending=sum(p['status']=='pending' for p in ports)
-    fields=('code','season','count','status','checked_at','attempted_at','targeted_checked_at')
+    pending=sum(p['status']=='pending' or p.get('check_outcome')=='pending' for p in ports)
+    failed=sum(p['status']!='ok' for p in ports)-pending
+    fields=('code','season','count','status','checked_at','attempted_at','targeted_checked_at','check_outcome')
     return {
         'checked_at':capture['checked_at'],
         'attempted_at':capture['attempted_at'],
@@ -249,8 +261,13 @@ def refresh(root=ROOT,fetch=read_url,now=None,only=None):
                 if error.code==404:parser.parse([]);robots[origin]=parser
                 else:robots[origin]=error
             except (OSError,ValueError) as error:robots[origin]=error
-        if isinstance(robots[origin],Exception):raise robots[origin]
-        if not robots[origin].can_fetch(AGENT,url):raise ValueError('Official robots policy does not permit this source')
+        issue=robots[origin]
+        if isinstance(issue,Exception):
+            code=' (HTTP '+str(issue.code)+')' if isinstance(issue,HTTPError) else ''
+            raise PolicyUnavailable('We could not read the port’s rules for automated access'+code+
+                                    '. The schedule was not requested. Open the official page to check.') from issue
+        if not issue.can_fetch(AGENT,url):
+            raise PolicyUnavailable('The port’s access rules do not permit an automated schedule download. Open the official page to check.')
         return get(url)
     ports=[];calls=[]
     for entry in config['ports']:
@@ -281,8 +298,14 @@ def refresh(root=ROOT,fetch=read_url,now=None,only=None):
             checked=now or datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')
             pending=isinstance(error,PendingSchedule)
             message=('Published schedule could not be parsed.' if isinstance(error,RuntimeError) else str(error)) if isinstance(error,(ValueError,RuntimeError)) else ('Official source returned HTTP '+str(error.code)+'.' if isinstance(error,HTTPError) else 'Official source could not be reached.')
+            outcome=('pending' if pending else 'policy' if isinstance(error,PolicyUnavailable) else
+                     'download' if isinstance(error,OSError) else 'validation')
             if prior and prior['count']:
                 p=deepcopy(prior)|base|{'status':'retained','attempted_at':checked,'message':message}
+                if pending:
+                    p.pop('previous_notice',None)
+                elif prior.get('check_outcome')=='pending':
+                    p['previous_notice']=prior['message']
                 rows=[deepcopy(c) for c in old['calls'] if c['port']==code]
                 if pending:p['availability_checked_at']=checked
             else:
@@ -294,7 +317,9 @@ def refresh(root=ROOT,fetch=read_url,now=None,only=None):
                     if notice:
                         p['availability_checked_at']=prior['availability_checked_at']
                         p['previous_notice']=notice
-            print(code+': '+p['status']+' — '+message)
+            p['check_outcome']=outcome
+            reason=' ('+outcome+')' if outcome!=p['status'] else ''
+            print(code+': '+p['status']+reason+' — '+message)
         ports.append(p);calls.extend(rows)
     if not calls:raise ValueError('No valid schedule is available; existing published files preserved')
     attempted=now or datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')
@@ -323,7 +348,7 @@ def refresh(root=ROOT,fetch=read_url,now=None,only=None):
     keep={h['path'] for h in capture['history']}
     for file in (path.parent/'history').glob('*.json'):
         if 'history/'+file.name not in keep:file.unlink()
-    print('Published '+str(len(calls))+' schedule entries; '+str(failed)+' unavailable/retained and '+str(pending)+' pending sources.')
+    print(f'Published {len(calls)} schedule entries. Failed checks: {failed}. Pending releases: {pending}.')
     return status
 
 if __name__=='__main__':
