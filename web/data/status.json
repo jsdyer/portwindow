@@ -1,9 +1,9 @@
 {
-  "checked_at": "2026-12-22T17:41:06Z",
-  "attempted_at": "2026-12-22T17:41:11Z",
+  "checked_at": "2026-12-23T12:48:58Z",
+  "attempted_at": "2026-12-23T12:49:01Z",
   "state": "partial",
-  "failed_count": 1,
-  "pending_count": 2,
+  "failed_count": 2,
+  "pending_count": 1,
   "count": 1484,
   "port_count": 5,
   "configured_port_count": 8,
@@ -12,31 +12,31 @@
     2026,
     2027
   ],
-  "sha256": "b5b89d601da573894ffd3f71a700e38976c635bf807753fdc629143dcd722086",
+  "sha256": "58228d79dd327a19af8ba02a66955f96fee334d6a3971022b5ae1b733501235f",
   "ports": [
     {
       "code": "VAN",
       "season": 2027,
       "count": 369,
       "status": "ok",
-      "checked_at": "2026-12-22T17:41:06Z",
-      "attempted_at": "2026-12-22T17:41:06Z"
+      "checked_at": "2026-12-23T12:48:58Z",
+      "attempted_at": "2026-12-23T12:48:58Z"
     },
     {
       "code": "VIC",
       "season": 2027,
       "count": 320,
       "status": "ok",
-      "checked_at": "2026-12-22T17:41:06Z",
-      "attempted_at": "2026-12-22T17:41:06Z"
+      "checked_at": "2026-12-23T12:48:58Z",
+      "attempted_at": "2026-12-23T12:48:58Z"
     },
     {
       "code": "JNU",
       "season": 2027,
       "count": 699,
       "status": "ok",
-      "checked_at": "2026-12-22T17:41:06Z",
-      "attempted_at": "2026-12-22T17:41:06Z"
+      "checked_at": "2026-12-23T12:48:59Z",
+      "attempted_at": "2026-12-23T12:48:59Z"
     },
     {
       "code": "HAL",
@@ -44,17 +44,17 @@
       "count": 0,
       "status": "unavailable",
       "checked_at": null,
-      "attempted_at": "2026-12-22T17:41:06Z",
+      "attempted_at": "2026-12-23T12:48:59Z",
       "check_outcome": "policy"
     },
     {
       "code": "CHT",
       "season": null,
       "count": 0,
-      "status": "pending",
+      "status": "unavailable",
       "checked_at": null,
-      "attempted_at": "2026-12-22T17:41:07Z",
-      "check_outcome": "pending"
+      "attempted_at": "2026-12-23T12:48:59Z",
+      "check_outcome": "policy"
     },
     {
       "code": "SJN",
@@ -62,7 +62,7 @@
       "count": 0,
       "status": "pending",
       "checked_at": null,
-      "attempted_at": "2026-12-22T17:41:08Z",
+      "attempted_at": "2026-12-23T12:48:59Z",
       "check_outcome": "pending"
     },
     {
@@ -70,16 +70,16 @@
       "season": 2026,
       "count": 90,
       "status": "ok",
-      "checked_at": "2026-12-22T17:41:10Z",
-      "attempted_at": "2026-12-22T17:41:10Z"
+      "checked_at": "2026-12-23T12:49:00Z",
+      "attempted_at": "2026-12-23T12:49:00Z"
     },
     {
       "code": "LOU",
       "season": 2026,
       "count": 6,
       "status": "ok",
-      "checked_at": "2026-12-22T17:41:11Z",
-      "attempted_at": "2026-12-22T17:41:11Z"
+      "checked_at": "2026-12-23T12:49:01Z",
+      "attempted_at": "2026-12-23T12:49:01Z"
     }
   ]
 }
