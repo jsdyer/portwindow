@@ -80,6 +80,12 @@ def parse_marine_pdf(raw,port):
 def parse_port_html(raw,port):
     parser=PublicHTML();parser.feed(raw.decode('utf-8'))
     text=' '.join(' '.join(parser.text).split())
+    # Halifax may announce next season above an older table with MM-DD
+    # cells. The announced year is not evidence for dating those calls.
+    if port=='HAL':
+        notice=re.search(r'\bThe (20\d{2}) cruise schedule will be available soon\b', text, re.I)
+        if notice:
+            raise PendingSchedule('Halifax has announced a forthcoming '+notice[1]+' cruise schedule.')
     for phrase in ('The Cruise Schedule will be coming soon','check back in January for our 2027 cruise season schedule'):
         if phrase.casefold() in text.casefold():raise PendingSchedule(phrase)
     titles=re.findall(r'(20\d{2})\s+(?:Cruise\s+)?Schedule|(?:Cruise\s+)?Schedule\s+(20\d{2})',text,re.I)

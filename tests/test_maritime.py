@@ -43,6 +43,14 @@ class MaritimeTests(unittest.TestCase):
         season,edition,rows=parse_port_html((ROOT/'tests/fixtures/halifax-table-excerpt.html').read_bytes(),'HAL')
         self.assertEqual(season,2026);self.assertIsNone(rows[0]['departure']);self.assertIsNone(rows[1]['arrival'])
         self.assertEqual(rows[1]['date'],'2026-04-08')
+    def test_halifax_release_notice_never_dates_a_month_day_table(self):
+        html=(ROOT/'tests/fixtures/halifax-table-excerpt.html').read_bytes()
+        table=html[html.index(b'<table>'):]
+        notice=b'<p>The 2027 cruise schedule will be <strong>available soon!</strong></p>'
+        for raw in (notice,notice+html,notice+table):
+            with self.assertRaisesRegex(PendingSchedule,'2027'):parse_port_html(raw,'HAL')
+        with self.assertRaisesRegex(ValueError,'ambiguous'):parse_port_html(table,'HAL')
+        self.assertEqual(parse_port_html(html,'HAL')[0],2026)
     def test_ambiguous_html_year_cannot_relabel_prior_season(self):
         raw=b'<nav>2027 Cruise Schedule</nav>'+(ROOT/'tests/fixtures/halifax-table-excerpt.html').read_bytes()
         with self.assertRaisesRegex(ValueError,'ambiguous'):parse_port_html(raw,'HAL')
